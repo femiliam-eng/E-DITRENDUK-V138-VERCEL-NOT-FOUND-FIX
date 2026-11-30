@@ -3,8 +3,8 @@
 const $=id=>document.getElementById(id),esc=value=>ED.esc(String(value??''));
 const teams=['PARAMETER','Manajemen Kinerja','PJPK','Rumah Dataku'];
 const statuses=['On Proses','Selesai'];
-let rows=[],visible=[],page=0,saving=false;
-const drafts=new Map(),pageSize=30;
+let rows=[],visible=[],groups=[],page=0,saving=false;
+const drafts=new Map(),pageSize=6;
 const get=id=>rows.find(row=>String(row.id)===String(id));
 const effective=(row,key)=>Object.hasOwn(drafts.get(String(row.id))||{},key)?drafts.get(String(row.id))[key]:row[key];
 function inferTeam(raw){
@@ -36,12 +36,9 @@ function draftIndicator(){
  $('nrDraftCount').textContent=total?total+' perubahan belum disimpan':'';
 }
 function teamControl(row){
- const value=teamOf(row),raw=String(row.tim_kerja||'').trim(),derived=inferTeam(raw);
- const hint=!value&&raw?'<small class="nr-raw-label">Sumber: '+esc(raw)+'</small>':'';
- return '<div class="nr-team-cell"><select class="nr-team-select '+(value?'nr-has-team':'nr-no-team')+'" data-nr-team="'+esc(row.id)+'" aria-label="Tim Kerja untuk arahan ini">'+
- '<option value=""'+(!value?' selected':'')+'>Belum ditentukan</option>'+
- teams.map(team=>'<option value="'+team+'"'+(team===value?' selected':'')+'>'+team+'</option>').join('')+
- '</select>'+hint+'</div>';
+ const category=teamOf(row),raw=String(row.tim_kerja||'').trim();
+ return '<div class="nr-team-cell"><span class="nr-team-label '+(category?'nr-has-team':'nr-no-team')+'">'+esc(category||'Belum ditentukan')+'</span>'+
+ (!category&&raw?'<small class="nr-raw-label">Sumber: '+esc(raw)+'</small>':'')+'</div>';
 }
 function statusControl(row){
  const value=normalizedStatus(effective(row,'status'));
@@ -59,29 +56,24 @@ function render(){
  const search=$('nrSearch').value.trim().toLocaleLowerCase('id-ID'),team=$('nrTeam').value,year=$('nrYear').value,asc=$('nrSort').dataset.order==='asc';
  visible=rows.filter(r=>(!team||teamOf(r)===team)&&(!year||String(r.tanggal_iso??'').startsWith(year))&&
  (!search||[r.tanggal,r.tanggal_iso,r.tim_kerja,teamOf(r),r.arahan_direktur,r.arahan_deputi,r.output,effective(r,'bukti_dukung'),effective(r,'status')].some(v=>String(v??'').toLocaleLowerCase('id-ID').includes(search))));
- visible.sort((a,b)=>{const aDate=a.tanggal_iso||'',bDate=b.tanggal_iso||'';const dateDiff=asc?aDate.localeCompare(bDate):bDate.localeCompare(aDate);return dateDiff||Number(a.source_row)-Number(b.source_row)});
- const pages=Math.max(1,Math.ceil(visible.length/pageSize));page=Math.min(page,pages-1);
- const view=visible.slice(page*pageSize,(page+1)*pageSize);
- const countByDate=new Map();for(const row of view){const date=row.tanggal_iso||row.tanggal||'';countByDate.set(date,(countByDate.get(date)||0)+1)}
- const written=new Set();
- $('nrBody').innerHTML=view.map((row,i)=>{
-  const date=row.tanggal_iso||row.tanggal||'—',first=!written.has(date);
-  written.add(date);
-  return '<tr class="'+(first?'nr-date-start':'')+'">'+
-   '<td class="nr-row-number">'+(page*pageSize+i+1)+'</td>'+
-   (first?'<td class="nr-date-cell" rowspan="'+countByDate.get(date)+'">'+esc(date)+'</td>':'')+
+ const byDate=new Map();
+ for(const row of visible){const date=row.tanggal_iso||row.tanggal||'—';if(!byDate.has(date))byDate.set(date,[]);byDate.get(date).push(row)}
+ groups=[...byDate.entries()].sort(([a],[b])=>asc?a.localeCompare(b):b.localeCompare(a));
+ const pages=Math.max(1,Math.ceil(groups.length/pageSize));page=Math.min(page,pages-1);
+ const groupPage=groups.slice(page*pageSize,(page+1)*pageSize);
+ $('nrBody').innerHTML=groupPage.flatMap(([date,items],groupIndex)=>{
+  items.sort((a,b)=>Number(a.source_row)-Number(b.source_row));
+  return items.map((row,index)=>
+   '<tr class="'+(index===0?'nr-date-start':'')+'">'+
+   (index===0?'<td class="nr-row-number" rowspan="'+items.length+'">'+(page*pageSize+groupIndex+1)+'</td>'+
+    '<td class="nr-date-cell" rowspan="'+items.length+'">'+esc(date)+'</td>':'')+
    '<td>'+teamControl(row)+'</td>'+
    '<td class="nr-direction">'+esc(String(row.arahan_direktur||row.arahan_deputi||'—').trim())+'</td>'+
-   '<td>'+proofControl(row)+'</td><td>'+statusControl(row)+'</td></tr>';
+   '<td>'+proofControl(row)+'</td><td>'+statusControl(row)+'</td></tr>');
  }).join('')||'<tr><td colspan="6">Tidak ada arahan sesuai filter.</td></tr>';
- $('nrCount').textContent=visible.length+' dari '+rows.length+' arahan';
+ $('nrCount').textContent=groups.length+' tanggal · '+visible.length+' dari '+rows.length+' arahan';
  $('nrPageLabel').textContent='Halaman '+(page+1)+' dari '+pages;
  $('nrPrev').disabled=page===0;$('nrNext').disabled=page>=pages-1;
- $('nrBody').querySelectorAll('[data-nr-team]').forEach(select=>select.onchange=()=>{
-  setDraft(select.dataset.nrTeam,'tim_kerja_kategori',select.value);
-  select.className='nr-team-select '+(select.value?'nr-has-team':'nr-no-team');
-  select.parentElement.querySelector('.nr-raw-label')?.remove();
- });
  $('nrBody').querySelectorAll('[data-nr-proof]').forEach(input=>input.addEventListener('input',()=>{
   setDraft(input.dataset.nrProof,'bukti_dukung',input.value);
   input.parentElement.querySelector('.nr-proof-link')?.remove();
@@ -129,7 +121,7 @@ $('nrReset').onclick=()=>{
  $('nrSort').dataset.order='desc';$('nrSort').textContent='Tanggal terbaru ↓';page=0;render();
 };
 $('nrPrev').onclick=()=>{if(page>0){page--;render()}};
-$('nrNext').onclick=()=>{if((page+1)*pageSize<visible.length){page++;render()}};
+$('nrNext').onclick=()=>{if((page+1)*pageSize<groups.length){page++;render()}};
 $('nrSave').onclick=save;$('nrCancel').onclick=reset;
 window.addEventListener('beforeunload',event=>{if(drafts.size){event.preventDefault();event.returnValue=''}});
 document.addEventListener('layout:ready',async()=>{

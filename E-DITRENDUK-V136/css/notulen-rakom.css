@@ -33,3 +33,10 @@ body[data-subpage="notulen-rakom"] .nr-pagination button{min-height:35px;font-si
 body[data-subpage="notulen-rakom"] .nr-pagination button:disabled{opacity:.4}
 body[data-subpage="notulen-rakom"] :is(.nr-pagination span,.nr-hint){color:#65738c;font-size:12px}
 @media(max-width:760px){body[data-subpage="notulen-rakom"] .nr-toolbar label:first-child{flex:1 1 100%;max-width:100%}}
+
+/* Date-group numbering and noninteractive team labels. */
+body[data-subpage="notulen-rakom"] .nr-table .nr-row-number,body[data-subpage="notulen-rakom"] .nr-table .nr-date-cell{vertical-align:top!important;padding-top:14px!important;font-weight:750!important}
+body[data-subpage="notulen-rakom"] .nr-table tr.nr-date-start td{border-top:1px solid #dae3f2}
+body[data-subpage="notulen-rakom"] .nr-team-label{display:block;font-size:12px;font-weight:650;line-height:1.5;color:#223f72;overflow-wrap:anywhere}
+body[data-subpage="notulen-rakom"] .nr-team-label.nr-no-team{color:#64748b;font-weight:500}
+body[data-subpage="notulen-rakom"] .nr-team-cell{gap:3px}
