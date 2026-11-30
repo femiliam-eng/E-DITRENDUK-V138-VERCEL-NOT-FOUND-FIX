@@ -75,6 +75,34 @@ function groupStatusControl(group){
   '" title="Terapkan ke semua arahan pada tanggal ini">'+choices+'</select>'+
   (shared?'':'<span class="plan-status-hint">Status sebelumnya berbeda</span>')+'</div>';
 }
+
+function groupField(group,field){
+ const values=[...new Set(rowsForDate(group.key).map(r=>String(effective(r,field)??'')))];
+ const mixed=values.length>1,val=mixed?'':values[0]||'';
+ const proof=field==='bukti';
+ const href=proof&&/^https:\/\//i.test(val.trim())?'<a class="plan-proof-link" target="_blank" rel="noopener noreferrer" href="'+esc(val.trim())+'">Buka bukti</a>':'';
+ return '<div class="plan-shared-field"><input class="'+(proof?'plan-proof-input':'plan-pic-input')+'" data-shared-field="'+field+'" data-shared-date="'+esc(group.key)+'" aria-label="'+(proof?'Bukti Dukung':'PIC')+' untuk tanggal '+esc(group.label)+'" placeholder="'+(mixed?'Nilai berbeda — ketik untuk samakan':proof?'https://…':'Nama PIC')+'" value="'+esc(val)+'" maxlength="'+(proof?1500:250)+'">'+href+(mixed?'<small>Data sebelumnya berbeda</small>':'')+'</div>';
+}
+function groupEdit(key){
+ const match=rowsForDate(key).sort((a,b)=>sourceOrder(b)-sourceOrder(a));
+ if(!match.length)return;
+ const host=$('planGroupEditBody');host.replaceChildren();
+ const note=document.createElement('p');note.className='plan-edit-note';note.textContent='Satu tombol Edit untuk tanggal ini. Butir arahan dan output tetap dapat disunting terpisah.';host.appendChild(note);
+ for(const record of match){
+  const item=document.createElement('div');item.className='plan-edit-point';
+  const label=document.createElement('strong');label.textContent='Butir '+(record.sourceRow||record.id);item.appendChild(label);
+  for(const [field,title] of [['tim','Tim Kerja'],['arahan','Arahan Direktur'],['output','Output']]){
+   const wrap=document.createElement('label');wrap.textContent=title;
+   const control=document.createElement(field==='arahan'?'textarea':'input');
+   control.className='field';control.value=String(effective(record,field)??'');if(field==='arahan')control.rows=3;
+   control.addEventListener('input',()=>draft(record.id,field,control.value));
+   wrap.appendChild(control);item.appendChild(wrap);
+  }
+  host.appendChild(item);
+ }
+ $('planGroupEditTitle').textContent='Edit · '+match[0].tanggal;
+ ED.open('planGroupEditModal');
+}
 function pointStack(items,renderItem){return '<div class="plan-stack">'+items.map((row,index)=>'<div class="plan-point" data-point="'+(index+1)+'">'+renderItem(row,index)+'</div>').join('')+'</div>'}
 function paint(){
  const q=$('planSearch').value.trim().toLocaleLowerCase('id-ID'),selectedTeam=$('planTeam').value,selectedYear=$('planYear').value,ascending=$('planSort').dataset.order==='asc';
@@ -89,15 +117,15 @@ function paint(){
   return '<tr class="plan-date-group"><td class="plan-group-number">'+(index+1)+'</td><td class="plan-group-date">'+cell(group.label)+'</td>'+
    '<td>'+pointStack(items,x=>'<span class="plan-team '+(team(x.tim)?'is-set':'')+'">'+cell(x.tim||x.timAsli)+'</span>')+'</td>'+
    '<td class="plan-arahan">'+pointStack(items,x=>'<div class="plan-direction-item">'+cell(x.arahan)+'</div>')+'</td>'+
-   '<td>'+pointStack(items,x=>'<input class="plan-pic-input" type="text" maxlength="250" aria-label="PIC kegiatan" data-pic-id="'+esc(x.id)+'" value="'+esc(effective(x,'pic'))+'" placeholder="Nama PIC">')+'</td>'+
+   '<td class="plan-shared-cell">'+groupField(group,'pic')+'</td>'+
    '<td class="plan-output">'+pointStack(items,x=>cell(x.output))+'</td>'+
    '<td class="plan-group-status">'+groupStatusControl(group)+'</td>'+
-   '<td class="plan-proof-cell">'+pointStack(items,x=>proofControl(x))+'</td>'+
-   '<td class="plan-action">'+pointStack(items,x=>'<button class="btn btn-outline plan-edit" type="button" data-id="'+esc(x.id)+'">Edit</button>')+'</td></tr>';
+   '<td class="plan-proof-cell plan-shared-cell">'+groupField(group,'bukti')+'</td>'+
+   '<td class="plan-action plan-shared-cell"><button class="btn btn-outline plan-edit" type="button" data-date-edit="'+esc(group.key)+'">Edit</button></td></tr>';
  }).join('')||'<tr><td colspan="9">Belum ada arahan sesuai filter.</td></tr>';
- $('planBody').querySelectorAll('[data-id]').forEach(button=>button.onclick=()=>edit(button.dataset.id));
- $('planBody').querySelectorAll('[data-pic-id]').forEach(input=>input.addEventListener('input',()=>draft(input.dataset.picId,'pic',input.value)));
- $('planBody').querySelectorAll('[data-proof-id]').forEach(input=>input.addEventListener('input',()=>{draft(input.dataset.proofId,'bukti',input.value);const link=input.parentElement.querySelector('.plan-proof-link');if(link)link.remove()}));
+ $('planBody').querySelectorAll('[data-date-edit]').forEach(button=>button.onclick=()=>groupEdit(button.dataset.dateEdit));
+ $('planBody').querySelectorAll('[data-shared-field]').forEach(input=>input.addEventListener('input',()=>{for(const record of rowsForDate(input.dataset.sharedDate))draft(record.id,input.dataset.sharedField,input.value);input.parentElement.querySelectorAll('small,a').forEach(el=>el.remove())}));
+ // Shared per-date proof inputs are handled with the shared-field listener.
  $('planBody').querySelectorAll('[data-group-status]').forEach(select=>select.onchange=()=>{
   const value=select.value;if(!statuses.includes(value))return;
   const affected=rowsForDate(select.dataset.groupStatus);
@@ -145,7 +173,7 @@ async function saveDrafts(){
  busy=false;paint();if(savedCount)notify();
  ED.toast(failedCount?savedCount+' tersimpan, '+failedCount+' gagal. Draf yang gagal tetap ada.':savedCount+' arahan tersimpan.');
 }
-$('planSearch').addEventListener('input',paint);$('planTeam').addEventListener('change',paint);$('planYear').addEventListener('change',paint);$('planSort').addEventListener('click',()=>{const asc=$('planSort').dataset.order!=='asc';$('planSort').dataset.order=asc?'asc':'desc';$('planSort').textContent=asc?'Tanggal terlama ↑':'Tanggal terbaru ↓';$('planSort').setAttribute('aria-label',asc?'Urutkan tanggal dari terlama ke terbaru':'Urutkan tanggal dari terbaru ke terlama');paint()});
+$('planGroupEditClose').onclick=()=>ED.close('planGroupEditModal');$('planGroupEditCancel').onclick=()=>ED.close('planGroupEditModal');$('planGroupEditSave').onclick=async()=>{await saveDrafts();if(!drafts.size)ED.close('planGroupEditModal')};$('planSearch').addEventListener('input',paint);$('planTeam').addEventListener('change',paint);$('planYear').addEventListener('change',paint);$('planSort').addEventListener('click',()=>{const asc=$('planSort').dataset.order!=='asc';$('planSort').dataset.order=asc?'asc':'desc';$('planSort').textContent=asc?'Tanggal terlama ↑':'Tanggal terbaru ↓';$('planSort').setAttribute('aria-label',asc?'Urutkan tanggal dari terlama ke terbaru':'Urutkan tanggal dari terbaru ke terlama');paint()});
 $('planReset').onclick=()=>{$('planSearch').value='';$('planTeam').value='';$('planYear').value='';$('planSort').dataset.order='desc';$('planSort').textContent='Tanggal terbaru ↓';$('planSort').setAttribute('aria-label','Urutkan tanggal dari terbaru ke terlama');paint()};
 $('planRefresh').onclick=load;$('planAdd').onclick=fresh;
 $('planCancel').onclick=close;$('planClose').onclick=close;

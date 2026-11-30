@@ -169,6 +169,14 @@ function createApp({pool,storage,attachmentStorage}={}){
    if(!resolved)return json(res,404,{ok:false,message:'Permintaan reset tidak ditemukan atau sudah selesai.'});
    return json(res,200,{ok:true,message:'Kata sandi sementara berhasil dibuat.'});
   }
+  if(url.pathname==='/api/notulen-rakom'&&req.method==='GET'){
+    let permissions=user.permissions||[];
+    if(typeof permissions==='string'){try{permissions=JSON.parse(permissions)}catch{permissions=[]}}
+    const allowed=user.status==='Aktif'&&(user.role==='Superadmin'||String(user.role||'').includes('Admin')||(Array.isArray(permissions)&&permissions.includes('notulen')));
+    if(!allowed)return json(res,403,{ok:false,message:'Anda tidak memiliki akses ke Notulen Rakom.'});
+    const {rows}=await pool.query('SELECT id,tanggal,tanggal_iso,tim_kerja,output,arahan_deputi,arahan_direktur,bukti_dukung,status,deadline,progres,source_row FROM public.notulen_rakom ORDER BY tanggal_iso DESC NULLS LAST,source_row DESC');
+    return json(res,200,{ok:true,data:rows});
+  }
   if(/^\/api\/accounts(?:\/|$)/.test(url.pathname))return admin.handle({req,res,url,user,pool,readJson,json,uid:(p)=>`${p}_${crypto.randomUUID()}`,hashPassword,validPassword});
   if(/^\/api\/fasilitasi\/[a-zA-Z0-9_-]{1,100}\/attachments(?:\/|$)/.test(url.pathname))return fasilitasiAttachment?fasilitasiAttachment({req,res,url,user,readJson,json}):json(res,503,{ok:false,message:'Storage bukti fasilitasi belum tersedia.'});
   if(/^\/api\/agenda\/[a-zA-Z0-9_-]{1,100}\/attachments(?:\/|$)/.test(url.pathname))return attachment?attachment({req,res,url,user,readJson,json}):json(res,503,{ok:false,message:'Storage lampiran belum tersedia.'});
