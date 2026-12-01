@@ -214,3 +214,66 @@ ED.confirmAction=function(message, title='Konfirmasi tindakan'){
   overlay.querySelector('#edCancel').focus();
  });
 };
+
+
+/* Tombol Hapus pada footer popup. Tidak ada permintaan mutasi data saat inisialisasi. */
+(function installFooterDeleteActions() {
+  function resetUnsavedFields(body) {
+    body.querySelectorAll('input, textarea, select').forEach(function (field) {
+      if (field.disabled || field.readOnly || field.type === 'hidden') return;
+      if (field.type === 'checkbox' || field.type === 'radio') field.checked = false;
+      else if (field.tagName === 'SELECT') field.selectedIndex = 0;
+      else field.value = '';
+    });
+    ED.toast('Isian yang belum disimpan dibersihkan.');
+  }
+  function enhance(modal) {
+    if (!modal || !modal.matches('.modal-overlay')) return;
+    const box = modal.querySelector(':scope > .modal');
+    const body = box && box.querySelector(':scope > .modal-body');
+    const footer = box && box.querySelector(':scope > .modal-foot');
+    const title = box && box.querySelector('.modal-head h3');
+    if (!body || !footer || !title || footer.querySelector('[data-footer-delete]')) return;
+    const alreadyInFooter = Array.from(footer.querySelectorAll('button'))
+      .some(function (button) { return /^hapus(?:\s|$)/i.test(button.textContent.trim()); });
+    if (alreadyInFooter) return;
+    const titleText = title.textContent.trim();
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.className = 'btn btn-outline ed-modal-delete';
+    action.setAttribute('data-footer-delete', '');
+    action.textContent = 'Hapus';
+
+    if (/^Tambah(?:\s|$)/i.test(titleText)) {
+      action.addEventListener('click', function () { resetUnsavedFields(body); });
+    } else if (/^Edit\s*[·-]\s*\d/i.test(titleText)) {
+      // Pada edit tanggal dengan satu butir, gunakan handler Hapus arahan yang sudah ada.
+      const deleteButtons = Array.from(body.querySelectorAll('button'))
+        .filter(function (button) { return /^hapus arahan$/i.test(button.textContent.trim()); });
+      if (deleteButtons.length !== 1) return;
+      const original = deleteButtons[0];
+      original.hidden = true;
+      original.setAttribute('aria-hidden', 'true');
+      original.tabIndex = -1;
+      action.addEventListener('click', function () { original.click(); });
+    } else return;
+    footer.insertBefore(action, footer.firstChild);
+  }
+  function start() {
+    document.querySelectorAll('.modal-overlay').forEach(enhance);
+    const observer = new MutationObserver(function (records) {
+      records.forEach(function (record) {
+        const owner = record.target.nodeType === 1 && record.target.closest('.modal-overlay');
+        if (owner) enhance(owner);
+        record.addedNodes.forEach(function (node) {
+          if (node.nodeType !== 1) return;
+          if (node.matches('.modal-overlay')) enhance(node);
+          node.querySelectorAll('.modal-overlay').forEach(enhance);
+        });
+      });
+    });
+    observer.observe(document.body, {childList: true, subtree: true});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once: true});
+  else start();
+})();

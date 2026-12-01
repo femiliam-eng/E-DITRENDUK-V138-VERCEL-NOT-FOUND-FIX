@@ -652,3 +652,8 @@ html.motion-pending .motion-nav-5{animation:ditrendukAction .52s cubic-bezier(.1
 
 /* 04 Nov — toolbar ringkasan Agenda dan Task Deadline */
 .entry-data-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 16px}.entry-data-summary{margin-right:auto;font-size:13px;font-weight:600;color:var(--text,#24344c)}.entry-data-tools .btn{white-space:nowrap}@media(max-width:600px){.entry-data-tools .entry-data-summary{flex-basis:100%}}
+
+/* Hapus di kiri footer; Batal dan Simpan tetap di kanan. */
+.modal-foot{position:sticky;bottom:0;z-index:2;background:#fff;flex-wrap:wrap}
+.modal-foot .ed-modal-delete{margin-right:auto;color:#9e2430;border-color:#e7cbd0;background:#fff}
+.modal-foot .ed-modal-delete:hover{background:#fff1f2;border-color:#c94d59}
