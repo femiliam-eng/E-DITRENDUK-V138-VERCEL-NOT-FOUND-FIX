@@ -180,6 +180,62 @@ function createApp({pool,storage,attachmentStorage}={}){
      const {rows}=await pool.query('SELECT '+publicFields+' FROM public.notulen_rakom ORDER BY tanggal_iso DESC NULLS LAST,source_row ASC');
      return json(res,200,{ok:true,data:rows});
     }
+
+    if(url.pathname==='/api/notulen-rakom'&&req.method==='POST'){
+     const body=await readJson(req);
+     if(!body||typeof body!=='object'||Array.isArray(body))
+      return json(res,400,{ok:false,message:'Format arahan baru tidak valid.'});
+     const permitted=new Set(['tanggal_iso','tim_kerja_kategori','arahan_direktur','bukti_dukung','status']);
+     if(Object.keys(body).some(key=>!permitted.has(key)))
+      return json(res,400,{ok:false,message:'Kolom arahan baru tidak dikenali.'});
+     if(Object.values(body).some(value=>typeof value!=='string'))
+      return json(res,400,{ok:false,message:'Semua isian harus berupa teks.'});
+     const tanggal_iso=String(body.tanggal_iso||'').trim();
+     const tim_kerja_kategori=String(body.tim_kerja_kategori||'').trim();
+     const arahan_direktur=String(body.arahan_direktur||'').trim();
+     const bukti_dukung=String(body.bukti_dukung||'').trim();
+     const status=String(body.status||'').trim();
+     if(!/^(2026|2027)-\d{2}-\d{2}$/.test(tanggal_iso))
+      return json(res,400,{ok:false,message:'Tanggal Rakom harus tahun 2026 atau 2027.'});
+     const when=new Date(tanggal_iso+'T00:00:00Z');
+     if(!Number.isFinite(when.getTime())||when.toISOString().slice(0,10)!==tanggal_iso)
+      return json(res,400,{ok:false,message:'Tanggal Rakom tidak valid.'});
+     if(!arahan_direktur||arahan_direktur.length>12000)
+      return json(res,400,{ok:false,message:'Arahan Direktur wajib diisi (maksimal 12.000 karakter).'});
+     if(!['','PARAMETER','Manajemen Kinerja','PJPK','Rumah Dataku'].includes(tim_kerja_kategori))
+      return json(res,400,{ok:false,message:'Tim Kerja tidak tersedia.'});
+     if(!['','On Proses','Selesai'].includes(status))
+      return json(res,400,{ok:false,message:'Status tidak tersedia.'});
+     if(bukti_dukung.length>1500)
+      return json(res,400,{ok:false,message:'Tautan bukti terlalu panjang.'});
+     if(bukti_dukung){
+      let proof;
+      try{proof=new URL(bukti_dukung)}catch{return json(res,400,{ok:false,message:'Bukti Dukung bukan URL valid.'})}
+      if(proof.protocol!=='https:'||!proof.hostname||proof.username||proof.password)
+       return json(res,400,{ok:false,message:'Bukti Dukung harus memakai https://.'});
+     }
+     const client=await pool.connect();
+     try{
+      await client.query('BEGIN');
+      // Serialize hanya pembuatan arahan baru; seluruh arahan lama tetap utuh.
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',['notulen_rakom_new_arahan']);
+      const next=await client.query('SELECT COALESCE(MAX(source_row),0)+1 AS next_row FROM public.notulen_rakom');
+      const source_row=Number(next.rows[0].next_row);
+      const id='nr2026-'+Date.now()+String(crypto.randomInt(100000,1000000));
+      const created=await client.query(
+       'INSERT INTO public.notulen_rakom (id,tanggal,tanggal_iso,tim_kerja,tim_kerja_kategori,arahan_direktur,bukti_dukung,status,source_row,sumber) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING '+publicFields,
+       [id,tanggal_iso,tanggal_iso,tim_kerja_kategori,tim_kerja_kategori,arahan_direktur,bukti_dukung,status,source_row,'Input manual portal E-DITRENDUK']
+      );
+      await client.query('INSERT INTO audit_logs(id,account_id,action,resource,resource_id,detail) VALUES($1,$2,$3,$4,$5,$6::jsonb)',[
+       'audit_'+crypto.randomUUID(),user.id,'CREATE','notulen-rakom',id,JSON.stringify({source_row,tanggal_iso})
+      ]);
+      await client.query('COMMIT');
+      return json(res,201,{ok:true,data:created.rows[0]});
+     }catch(error){
+      try{await client.query('ROLLBACK')}catch(_){}
+      throw error;
+     }finally{client.release()}
+    }
     if(notulenRakomId&&req.method==='PATCH'){
      const body=await readJson(req);
      if(!body||typeof body!=='object'||Array.isArray(body))return json(res,400,{ok:false,message:'Format perubahan tidak valid.'});
