@@ -133,6 +133,73 @@ $('nrReset').onclick=()=>{
 $('nrPrev').onclick=()=>{if(page>0){page--;render()}};
 $('nrNext').onclick=()=>{if((page+1)*pageSize<groups.length){page++;render()}};
 $('nrSave').onclick=save;$('nrCancel').onclick=reset;
+
+/* Tambah Arahan baru. Tidak pernah mengubah baris Notulen Rakom yang sudah ada. */
+const addModal=$('nrAddModal'),addForm=$('nrAddForm');
+const addFields=['nrAddDate','nrAddTeam','nrAddDirection','nrAddProof','nrAddStatus'];
+const closeAdd=()=>{if(!$('nrAddSave').disabled)addModal.classList.remove('open')};
+$('nrAdd').onclick=()=>{
+ addForm.reset();
+ $('nrAddSave').disabled=false;
+ addModal.classList.add('open');
+ $('nrAddDate').focus();
+};
+$('nrAddClose').onclick=closeAdd;
+$('nrAddCancel').onclick=closeAdd;
+addModal.onclick=event=>{if(event.target===addModal)closeAdd()};
+$('nrAddClear').onclick=()=>{
+ if($('nrAddSave').disabled)return;
+ addForm.reset();
+ ED.toast('Isian baru telah dibersihkan. Data tersimpan tidak berubah.');
+ $('nrAddDate').focus();
+};
+addForm.onsubmit=async event=>{
+ event.preventDefault();
+ const button=$('nrAddSave');
+ if(button.disabled)return;
+ const tanggal_iso=$('nrAddDate').value;
+ const tim_kerja_kategori=$('nrAddTeam').value;
+ const arahan_direktur=$('nrAddDirection').value.trim();
+ const bukti_dukung=$('nrAddProof').value.trim();
+ const status=$('nrAddStatus').value;
+ if(!/^(2026|2027)-\d{2}-\d{2}$/.test(tanggal_iso)){
+  ED.toast('Tanggal Rakom harus berada pada tahun 2026 atau 2027.');return;
+ }
+ const parsedDate=new Date(tanggal_iso+'T00:00:00Z');
+ if(!Number.isFinite(parsedDate.getTime())||parsedDate.toISOString().slice(0,10)!==tanggal_iso){
+  ED.toast('Tanggal Rakom tidak valid.');return;
+ }
+ if(!arahan_direktur){ED.toast('Arahan Direktur wajib diisi.');return;}
+ if(bukti_dukung&&!isValidHttps(bukti_dukung)){
+  ED.toast('Bukti Dukung harus berupa tautan HTTPS yang valid.');return;
+ }
+ button.disabled=true;
+ button.textContent='Menyimpan…';
+ try{
+  const response=await API.create('notulen-rakom',{
+   tanggal_iso,tim_kerja_kategori,arahan_direktur,bukti_dukung,status
+  });
+  if(!response?.data?.id)throw Error('Server tidak mengembalikan arahan baru.');
+  rows.push(response.data);
+  $('nrSearch').value='';
+  $('nrTeam').value='';
+  $('nrYear').value='';
+  $('nrSort').dataset.order='desc';
+  $('nrSort').textContent='Tanggal terbaru ↓';
+  page=0;
+  addForm.reset();
+  addModal.classList.remove('open');
+  render();
+  document.dispatchEvent(new Event('workspace-data-updated'));
+  ED.toast('Arahan Notulen Rakom baru berhasil disimpan.');
+ }catch(error){
+  ED.toast('Gagal menambah arahan: '+error.message);
+ }finally{
+  button.disabled=false;
+  button.textContent='Simpan Arahan';
+ }
+};
+
 window.addEventListener('beforeunload',event=>{if(drafts.size){event.preventDefault();event.returnValue=''}});
 document.addEventListener('layout:ready',async()=>{
  try{
