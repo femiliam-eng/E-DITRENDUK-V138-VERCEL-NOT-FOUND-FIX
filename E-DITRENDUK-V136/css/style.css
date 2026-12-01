@@ -672,3 +672,12 @@ table :is(input,select,button) { font-size: 13px; }
 
 /* V142: show the Task Deadline source and breakdown clearly below the KPI label. */
 .kpi .kpi-task-detail{display:block;margin-top:5px;font-size:11px;line-height:1.45;font-weight:400;color:#64748b;white-space:normal}
+
+/* Tombol Hapus selalu di kiri footer modal, Simpan dan Batal di kanan. */
+.modal-foot .ed-modal-delete{margin-right:auto!important;color:#a0283b!important;border:1px solid #e9c8d0!important;background:#fff!important}
+.modal-foot .ed-modal-delete:hover{background:#fff1f3!important}
+body[data-page="rakom"] #planGroupEditModal .plan-remove-point{display:none!important}
+body[data-page="rakom"] #planGroupEditModal .plan-edit-point.is-selected{outline:2px solid #91b4e8;outline-offset:-2px;border-radius:8px;background:#f6f9ff;padding-left:10px;padding-right:10px}
+body[data-page="rakom"] #planGroupEditModal .plan-edit-point .plan-point-heading{grid-column:1/-1!important}
+body[data-page="rakom"] #planGroupEditModal .modal-foot #planGroupEditDelete{margin-right:0!important}
+body[data-page="rakom"] #planGroupEditModal .modal-foot #planGroupEditAdd{margin-right:auto!important}
