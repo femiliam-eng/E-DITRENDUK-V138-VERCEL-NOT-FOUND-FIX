@@ -40,3 +40,16 @@ body[data-subpage="notulen-rakom"] .nr-table tr.nr-date-start td{border-top:1px 
 body[data-subpage="notulen-rakom"] .nr-team-label{display:block;font-size:12px;font-weight:650;line-height:1.5;color:#223f72;overflow-wrap:anywhere}
 body[data-subpage="notulen-rakom"] .nr-team-label.nr-no-team{color:#64748b;font-weight:500}
 body[data-subpage="notulen-rakom"] .nr-team-cell{gap:3px}
+
+/* 1 Dec — team color chips + aligned table rows */
+body[data-subpage="notulen-rakom"] .nr-table{border-collapse:collapse!important}
+body[data-subpage="notulen-rakom"] .nr-table tr td{padding:12px 10px!important;line-height:1.6!important;border-bottom:1px solid #edf1f7!important}
+body[data-subpage="notulen-rakom"] .nr-table tr.nr-date-start td{border-top:2px solid #dfe7f4!important}
+body[data-subpage="notulen-rakom"] .nr-table td[rowspan]{border-bottom:2px solid #dfe7f4!important;vertical-align:top!important;background:#fff}
+body[data-subpage="notulen-rakom"] .nr-team-select{width:100%!important;max-width:100%!important;min-width:0!important;height:37px;min-height:37px;padding:7px 8px;font-weight:750;font-size:12px;border-radius:8px;border:1px solid #d8e0ed;cursor:pointer}
+body[data-subpage="notulen-rakom"] .nr-team-select.nr-team-green{background:#e0f7e8;color:#17663f;border-color:#a9ddbc}
+body[data-subpage="notulen-rakom"] .nr-team-select.nr-team-blue{background:#e0edff;color:#1b4b92;border-color:#acc9eb}
+body[data-subpage="notulen-rakom"] .nr-team-select.nr-team-purple{background:#f0e7ff;color:#663aa6;border-color:#cfb6f3}
+body[data-subpage="notulen-rakom"] .nr-team-select.nr-team-white{background:#fff;color:#263e5e;border-color:#b9c8db}
+body[data-subpage="notulen-rakom"] .nr-team-select.nr-team-unknown{background:#f4f7fb;color:#67758d}
+body[data-subpage="notulen-rakom"] .nr-team-select option{background:#fff;color:#253b5a}

@@ -1,0 +1,12 @@
+/* 1 Dec uniform save buttons, month headings, archive form, sidebar alignment */
+body[data-page="logbook"] .wfh-month-row td{background:#edf3fc!important;border-top:2px solid #cad8ef!important;border-bottom:1px solid #dce5f3!important;padding:11px 14px!important;color:#173d82;font-size:13px}
+body[data-page="logbook"] .wfh-month-row td strong{font-weight:750}
+body[data-page="logbook"] .wfh-month-row td span{margin-left:12px;color:#60718a;font-size:11px}
+body[data-page="logbook"] .wfh-date-text{font-size:12px!important;color:#24476e;font-weight:650;white-space:nowrap}
+body[data-page="arsip"] #archiveModal .modal{max-width:860px!important;max-height:92vh!important;display:flex;flex-direction:column}
+body[data-page="arsip"] #archiveModal .modal-body{overflow-y:auto;min-height:0!important;flex:1 1 auto}
+body[data-page="arsip"] #archiveModal .archive-add-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+body[data-page="arsip"] #archiveModal .archive-add-grid .field{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+body[data-page="arsip"] #archiveModal .archive-add-grid .form-group.full{grid-column:1/-1}
+body[data-page="arsip"] #archiveModal .archive-add-grid label{font-size:12px;font-weight:650;color:#334155}
+@media(max-width:700px){body[data-page="arsip"] #archiveModal .archive-add-grid{grid-template-columns:1fr}body[data-page="arsip"] #archiveModal .archive-add-grid .form-group.full{grid-column:auto}}

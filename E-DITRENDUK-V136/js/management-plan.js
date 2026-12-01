@@ -4,7 +4,8 @@ const $=id=>document.getElementById(id);
 const teams=['PARAMETER','PJPK','Manajemen Kinerja','RUMAH DATAKU'];
 const statuses=['Selesai','Belum','On Proses'];
 const fields={tanggal:'planDate',tim:'planEditTeam',arahan:'planDirection',pic:'planPic',output:'planOutput',status:'planStatus',bukti:'planProof'};
-let rows=[],activeId=null,busy=false;
+let rows=[],activeId=null,busy=false,editingDateKey=null;
+const pendingDelete=new Set(),pendingNew=[];
 const drafts=new Map();
 const esc=v=>ED.esc(String(v??''));
 const pretty=v=>String(v??'').trim()||'—';
@@ -27,7 +28,7 @@ function draft(id,key,value){
  updateDraftIndicator();
 }
 function updateDraftIndicator(){
- let total=0;for(const d of drafts.values())total+=Object.keys(d).length;
+ let total=pendingDelete.size+pendingNew.length;for(const d of drafts.values())total+=Object.keys(d).length;
  $('planSaveDrafts').disabled=busy||!total;
  $('planCancelDrafts').disabled=busy||!total;
  $('planDraftCount').textContent=total?total+' perubahan belum disimpan':'';
@@ -83,53 +84,93 @@ function groupField(group,field){
  const href=proof&&/^https:\/\//i.test(val.trim())?'<a class="plan-proof-link" target="_blank" rel="noopener noreferrer" href="'+esc(val.trim())+'">Buka bukti</a>':'';
  return '<div class="plan-shared-field"><input class="'+(proof?'plan-proof-input':'plan-pic-input')+'" data-shared-field="'+field+'" data-shared-date="'+esc(group.key)+'" aria-label="'+(proof?'Bukti Dukung':'PIC')+' untuk tanggal '+esc(group.label)+'" placeholder="'+(mixed?'Nilai berbeda — ketik untuk samakan':proof?'https://…':'Nama PIC')+'" value="'+esc(val)+'" maxlength="'+(proof?1500:250)+'">'+href+(mixed?'<small>Data sebelumnya berbeda</small>':'')+'</div>';
 }
+function registerNewDirection(dateKey){
+ const group=rowsForDate(dateKey),reference=group[0];if(!reference)return;
+ const added={tanggal:reference.tanggal,tim:'',arahan:'',output:'',pic:String(effective(reference,'pic')??''),status:displayStatus(effective(reference,'status')),bukti:String(effective(reference,'bukti')??'')};
+ pendingNew.push({dateKey,added});
+ groupEdit(dateKey);
+ updateDraftIndicator();
+}
 function groupEdit(key){
- const match=rowsForDate(key).sort((a,b)=>sourceOrder(b)-sourceOrder(a));
+ const match=rowsForDate(key).sort((a,b)=>sourceOrder(a)-sourceOrder(b));
  if(!match.length)return;
+ editingDateKey=key;
  const host=$('planGroupEditBody');host.replaceChildren();
- const note=document.createElement('p');note.className='plan-edit-note';note.textContent='Satu tombol Edit untuk tanggal ini. Butir arahan dan output tetap dapat disunting terpisah.';host.appendChild(note);
- for(const record of match){
-  const item=document.createElement('div');item.className='plan-edit-point';
-  const label=document.createElement('strong');label.textContent='Butir '+(record.sourceRow||record.id);item.appendChild(label);
+ const note=document.createElement('p');note.className='plan-edit-note';
+ note.textContent='Arahan pada tanggal ini dapat diedit, ditambah, atau dihapus. Semua perubahan baru dikirim saat Simpan Perubahan.';
+ host.appendChild(note);
+ const createPoint=(record,index,isNew=false,newIndex=-1)=>{
+  const item=document.createElement('section');item.className='plan-edit-point';
+  const heading=document.createElement('strong');heading.className='plan-point-heading';
+  heading.textContent='Butir '+(index+1)+(isNew?' · Baru':'');
+  const remove=document.createElement('button');remove.type='button';remove.className='btn btn-outline plan-remove-point';
+  const id=String(record.id??'');
+  const isRemoved=!isNew&&pendingDelete.has(id);
+  remove.textContent=isRemoved?'Batalkan hapus':isNew?'Batal tambah':'Hapus arahan';
+  remove.onclick=()=>{
+   if(isNew){pendingNew.splice(newIndex,1);}
+   else if(pendingDelete.has(id)){pendingDelete.delete(id);}
+   else if(confirm('Hapus Butir '+(index+1)+' dari tanggal ini saat perubahan disimpan?'))pendingDelete.add(id);
+   groupEdit(key);updateDraftIndicator();
+  };
+  item.classList.toggle('is-removed',isRemoved);
+  item.append(heading,remove);
   for(const [field,title] of [['tim','Tim Kerja'],['arahan','Arahan Direktur'],['output','Output']]){
    const wrap=document.createElement('label');wrap.textContent=title;
    const control=document.createElement(field==='arahan'?'textarea':'input');
-   control.className='field';control.value=String(effective(record,field)??'');if(field==='arahan')control.rows=3;
-   control.addEventListener('input',()=>draft(record.id,field,control.value));
+   control.className='field';control.value=String(isNew?record[field]??'':effective(record,field)??'');
+   if(field==='arahan')control.rows=3;
+   control.disabled=isRemoved;
+   control.oninput=()=>{
+    if(isNew){record[field]=control.value;updateDraftIndicator()}
+    else draft(id,field,control.value);
+   };
    wrap.appendChild(control);item.appendChild(wrap);
   }
   host.appendChild(item);
- }
+ };
+ match.forEach((r,i)=>createPoint(r,i));
+ pendingNew.filter(x=>x.dateKey===key).forEach((x,i)=>createPoint(x.added,match.length+i,true,pendingNew.indexOf(x)));
  $('planGroupEditTitle').textContent='Edit · '+match[0].tanggal;
+ $('planGroupEditAdd').onclick=()=>registerNewDirection(key);
  ED.open('planGroupEditModal');
+ updateDraftIndicator();
 }
-function pointStack(items,renderItem){return '<div class="plan-stack">'+items.map((row,index)=>'<div class="plan-point" data-point="'+(index+1)+'">'+renderItem(row,index)+'</div>').join('')+'</div>'}
 function paint(){
  const q=$('planSearch').value.trim().toLocaleLowerCase('id-ID'),selectedTeam=$('planTeam').value,selectedYear=$('planYear').value,ascending=$('planSort').dataset.order==='asc';
- const sourceYear=row=>{const match=String(row.tanggal??'').match(/\b20(?:26|27)\b/)||String(row.tahun??row.year??'').match(/\b20(?:26|27)\b/);return match?match[0]:''};
- const matches=rows.filter(x=>(!selectedYear||(selectedYear==='unknown'?!sourceYear(x):sourceYear(x)===selectedYear))&&(!selectedTeam||(selectedTeam==='unassigned'?!team(effective(x,'tim')):team(effective(x,'tim'))===selectedTeam))&&(!q||[x.tanggal,x.tim,x.timAsli,x.arahan,effective(x,'pic'),x.output,effective(x,'status'),effective(x,'bukti')].some(v=>String(v??'').toLocaleLowerCase('id-ID').includes(q))));
+ const sourceYear=row=>{const match=String(row.tanggal??'').match(/\b20\d{2}\b/)||String(row.tahun??row.year??'').match(/\b20\d{2}\b/);return match?match[0]:''};
+ const matches=rows.filter(x=>!pendingDelete.has(String(x.id))&&(!selectedYear||(selectedYear==='unknown'?!sourceYear(x):sourceYear(x)===selectedYear))&&(!selectedTeam||(selectedTeam==='unassigned'?!team(effective(x,'tim')):team(effective(x,'tim'))===selectedTeam))&&(!q||[x.tanggal,x.tim,x.timAsli,effective(x,'arahan'),effective(x,'pic'),effective(x,'output'),effective(x,'status'),effective(x,'bukti')].some(v=>String(v??'').toLocaleLowerCase('id-ID').includes(q))));
  const groups=groupByDate(matches);
  groups.sort((x,y)=>{const a=x.date?.value??Number.NEGATIVE_INFINITY,b=y.date?.value??Number.NEGATIVE_INFINITY;if(a!==b){if(a===Number.NEGATIVE_INFINITY)return 1;if(b===Number.NEGATIVE_INFINITY)return -1;return ascending?a-b:b-a}return y.latestSource-x.latestSource});
  const points=groups.reduce((n,g)=>n+g.items.length,0);
  $('planCount').textContent=groups.length+' tanggal · '+points+' arahan dari '+rows.length+' arahan';
- $('planBody').innerHTML=groups.map((group,index)=>{
-  const items=group.items;
-  return '<tr class="plan-date-group"><td class="plan-group-number">'+(index+1)+'</td><td class="plan-group-date">'+cell(group.label)+'</td>'+
-   '<td>'+pointStack(items,x=>'<span class="plan-team '+(team(x.tim)?'is-set':'')+'">'+cell(x.tim||x.timAsli)+'</span>')+'</td>'+
-   '<td class="plan-arahan">'+pointStack(items,x=>'<div class="plan-direction-item">'+cell(x.arahan)+'</div>')+'</td>'+
-   '<td class="plan-shared-cell">'+groupField(group,'pic')+'</td>'+
-   '<td class="plan-output">'+pointStack(items,x=>cell(x.output))+'</td>'+
-   '<td class="plan-group-status">'+groupStatusControl(group)+'</td>'+
-   '<td class="plan-proof-cell plan-shared-cell">'+groupField(group,'bukti')+'</td>'+
-   '<td class="plan-action plan-shared-cell"><button class="btn btn-outline plan-edit" type="button" data-date-edit="'+esc(group.key)+'">Edit</button></td></tr>';
- }).join('')||'<tr><td colspan="9">Belum ada arahan sesuai filter.</td></tr>';
+ const htmlRows=[];
+ for(const [gIndex,group] of groups.entries()){
+  const items=group.items,raw=items[0].timAsli||items[0].tim||'';
+  let rakomShown=false;
+  items.forEach((row,index)=>{
+   const displayTeam=String(effective(row,'tim')||row.timAsli||'').trim();
+   const isRakom=displayTeam.toLowerCase()==='rakom';
+   const teamName=isRakom&&rakomShown?'':displayTeam;
+   if(isRakom)rakomShown=true;
+   const first=index===0,span=items.length;
+   htmlRows.push('<tr class="plan-detail-row '+(first?'plan-date-start':'')+'">'+
+    (first?'<td class="plan-group-number" rowspan="'+span+'">'+(gIndex+1)+'</td><td class="plan-group-date" rowspan="'+span+'">'+cell(group.label)+'</td>':'')+
+    '<td class="plan-group-team">'+(teamName?'<span class="plan-team '+(team(displayTeam)?'is-set':'')+'">'+esc(teamName)+'</span>':'')+'</td>'+
+    '<td class="plan-arahan">'+cell(effective(row,'arahan'))+'</td>'+
+    (first?'<td class="plan-shared-cell" rowspan="'+span+'">'+groupField(group,'pic')+'</td>':'')+
+    '<td class="plan-output">'+cell(effective(row,'output'))+'</td>'+
+    (first?'<td class="plan-group-status" rowspan="'+span+'">'+groupStatusControl(group)+'</td>'+
+     '<td class="plan-proof-cell plan-shared-cell" rowspan="'+span+'">'+groupField(group,'bukti')+'</td>'+
+     '<td class="plan-action plan-shared-cell" rowspan="'+span+'"><button class="btn btn-outline plan-edit" type="button" data-date-edit="'+esc(group.key)+'">Edit</button></td>':'')+'</tr>');
+  });
+ }
+ $('planBody').innerHTML=htmlRows.join('')||'<tr><td colspan="9">Belum ada arahan sesuai filter.</td></tr>';
  $('planBody').querySelectorAll('[data-date-edit]').forEach(button=>button.onclick=()=>groupEdit(button.dataset.dateEdit));
- $('planBody').querySelectorAll('[data-shared-field]').forEach(input=>input.addEventListener('input',()=>{for(const record of rowsForDate(input.dataset.sharedDate))draft(record.id,input.dataset.sharedField,input.value);input.parentElement.querySelectorAll('small,a').forEach(el=>el.remove())}));
- // Shared per-date proof inputs are handled with the shared-field listener.
+ $('planBody').querySelectorAll('[data-shared-field]').forEach(input=>input.addEventListener('input',()=>{for(const row of rowsForDate(input.dataset.sharedDate))if(!pendingDelete.has(String(row.id)))draft(row.id,input.dataset.sharedField,input.value);input.parentElement.querySelectorAll('small,a').forEach(el=>el.remove())}));
  $('planBody').querySelectorAll('[data-group-status]').forEach(select=>select.onchange=()=>{
   const value=select.value;if(!statuses.includes(value))return;
-  const affected=rowsForDate(select.dataset.groupStatus);
-  for(const row of affected)draft(row.id,'status',value);
+  for(const row of rowsForDate(select.dataset.groupStatus))if(!pendingDelete.has(String(row.id)))draft(row.id,'status',value);
   select.className='plan-status-select '+statusTone(value);
   select.closest('.plan-group-status-control')?.querySelector('.plan-status-hint')?.remove();
   updateDraftIndicator();
@@ -137,10 +178,10 @@ function paint(){
  updateDraftIndicator();
 }
 async function load(){
- if(drafts.size&&!confirm('Ada perubahan yang belum disimpan. Muat ulang data dan batalkan perubahan tersebut?'))return;
+ if((drafts.size||pendingDelete.size||pendingNew.length)&&!confirm('Ada perubahan yang belum disimpan. Muat ulang dan batalkan seluruh draf?'))return;
  try{
   const response=await API.list('manajemen-plan');if(!Array.isArray(response.data))throw Error('Format daftar tidak valid');
-  rows=response.data;drafts.clear();paint();
+  rows=response.data;drafts.clear();pendingNew.length=0;pendingDelete.clear();paint();
  }catch(error){$('planCount').textContent='Gagal memuat: '+error.message;$('planBody').innerHTML='<tr><td colspan="9">Gagal memuat data. Pilih Perbarui untuk mencoba lagi.</td></tr>';}
 }
 const open=()=>{ED.open('planModal');$('planDirection').focus()};
@@ -161,24 +202,39 @@ function fresh(){
  $('planStatus').className='field plan-status-select status-pending';open();
 }
 async function saveDrafts(){
- if(busy||!drafts.size)return;
- busy=true;updateDraftIndicator();let savedCount=0,failedCount=0;
+ if(busy||(!drafts.size&&!pendingNew.length&&!pendingDelete.size))return;
+ const missing=pendingNew.find(x=>!String(x.added.arahan||'').trim());
+ if(missing){ED.toast('Arahan baru wajib diisi sebelum disimpan.');return;}
+ busy=true;updateDraftIndicator();let count=0,failed=0;
  for(const [id,changes] of [...drafts]){
+  if(pendingDelete.has(id))continue;
   try{
    const result=await API.update('manajemen-plan',id,changes);
    const row=saved(id);if(row)Object.assign(row,result.data||changes);
-   drafts.delete(id);savedCount++;
-  }catch(e){failedCount++;console.warn('Gagal menyimpan arahan:',e.message)}
+   drafts.delete(id);count++;
+  }catch(e){failed++;console.warn('Gagal mengubah arahan:',e.message)}
  }
- busy=false;paint();if(savedCount)notify();
- ED.toast(failedCount?savedCount+' tersimpan, '+failedCount+' gagal. Draf yang gagal tetap ada.':savedCount+' arahan tersimpan.');
+ for(const item of [...pendingNew]){
+  try{
+   const response=await API.create('manajemen-plan',{...item.added,sumber:'Manajemen Plan (portal)'});
+   rows.push(response.data);pendingNew.splice(pendingNew.indexOf(item),1);count++;
+  }catch(e){failed++;console.warn('Gagal menambah arahan:',e.message)}
+ }
+ for(const id of [...pendingDelete]){
+  try{
+   await API.remove('manajemen-plan',id);
+   rows=rows.filter(row=>String(row.id)!==id);pendingDelete.delete(id);drafts.delete(id);count++;
+  }catch(e){failed++;console.warn('Gagal menghapus arahan:',e.message)}
+ }
+ busy=false;paint();if(count)notify();
+ ED.toast(failed?count+' perubahan tersimpan, '+failed+' gagal; draf gagal tetap ada.':count+' perubahan Manajemen Plan tersimpan.');
 }
-$('planGroupEditClose').onclick=()=>ED.close('planGroupEditModal');$('planGroupEditCancel').onclick=()=>ED.close('planGroupEditModal');$('planGroupEditSave').onclick=async()=>{await saveDrafts();if(!drafts.size)ED.close('planGroupEditModal')};$('planSearch').addEventListener('input',paint);$('planTeam').addEventListener('change',paint);$('planYear').addEventListener('change',paint);$('planSort').addEventListener('click',()=>{const asc=$('planSort').dataset.order!=='asc';$('planSort').dataset.order=asc?'asc':'desc';$('planSort').textContent=asc?'Tanggal terlama ↑':'Tanggal terbaru ↓';$('planSort').setAttribute('aria-label',asc?'Urutkan tanggal dari terlama ke terbaru':'Urutkan tanggal dari terbaru ke terlama');paint()});
+$('planGroupEditClose').onclick=()=>ED.close('planGroupEditModal');$('planGroupEditCancel').onclick=()=>ED.close('planGroupEditModal');$('planGroupEditSave').onclick=async()=>{await saveDrafts();if(!drafts.size&&!pendingNew.length&&!pendingDelete.size)ED.close('planGroupEditModal')};$('planSearch').addEventListener('input',paint);$('planTeam').addEventListener('change',paint);$('planYear').addEventListener('change',paint);$('planSort').addEventListener('click',()=>{const asc=$('planSort').dataset.order!=='asc';$('planSort').dataset.order=asc?'asc':'desc';$('planSort').textContent=asc?'Tanggal terlama ↑':'Tanggal terbaru ↓';$('planSort').setAttribute('aria-label',asc?'Urutkan tanggal dari terlama ke terbaru':'Urutkan tanggal dari terbaru ke terlama');paint()});
 $('planReset').onclick=()=>{$('planSearch').value='';$('planTeam').value='';$('planYear').value='';$('planSort').dataset.order='desc';$('planSort').textContent='Tanggal terbaru ↓';$('planSort').setAttribute('aria-label','Urutkan tanggal dari terbaru ke terlama');paint()};
 $('planRefresh').onclick=load;$('planAdd').onclick=fresh;
 $('planCancel').onclick=close;$('planClose').onclick=close;
 $('planSaveDrafts').onclick=saveDrafts;
-$('planCancelDrafts').onclick=()=>{if(!drafts.size||!confirm('Batalkan perubahan PIC, status, dan bukti dukung yang belum tersimpan?'))return;drafts.clear();paint()};
+$('planCancelDrafts').onclick=()=>{if(!(drafts.size||pendingDelete.size||pendingNew.length)||!confirm('Batalkan seluruh perubahan yang belum disimpan?'))return;drafts.clear();pendingDelete.clear();pendingNew.length=0;paint()};
 $('planStatus').onchange=()=>{$('planStatus').className='field plan-status-select '+statusTone($('planStatus').value)};
 $('planForm').onsubmit=async event=>{
  event.preventDefault();if(busy)return;
@@ -202,6 +258,6 @@ $('planForm').onsubmit=async event=>{
  }catch(error){ED.toast('Gagal menyimpan: '+error.message)}
  finally{busy=false;$('planSave').disabled=false;}
 };
-window.addEventListener('beforeunload',event=>{if(drafts.size){event.preventDefault();event.returnValue=''}});
+window.addEventListener('beforeunload',event=>{if(drafts.size||pendingDelete.size||pendingNew.length){event.preventDefault();event.returnValue=''}});
 document.addEventListener('layout:ready',load);
 })();

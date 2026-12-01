@@ -38,11 +38,44 @@
    element.classList.remove('state-green','state-red','state-orange','state-yellow');
    element.classList.add(statusClass(value));
   };
+  const addActivity=document.createElement('button');
+  addActivity.type='button';addActivity.id='monitorAddActivity';addActivity.className='btn btn-navy';
+  addActivity.textContent='+ Tambah Kegiatan';
+  const addModal=document.getElementById('monitorAddModal');
+  const addForm=document.getElementById('monitorAddForm');
+  const closeAdd=()=>ED.close('monitorAddModal');
+  addActivity.onclick=()=>{addForm.reset();ED.open('monitorAddModal');document.getElementById('monitorNewName').focus()};
+  document.getElementById('monitorAddCancel').onclick=closeAdd;
+  document.getElementById('monitorAddClose').onclick=closeAdd;
+  addForm.onsubmit=async event=>{
+   event.preventDefault();
+   const save=document.getElementById('monitorAddSave');
+   if(save.disabled)return;
+   const datum=id=>document.getElementById(id).value.trim();
+   const nama=datum('monitorNewName'),tanggal=datum('monitorNewDate'),tim=datum('monitorNewTeam');
+   if(!nama||!tanggal||!tim){ED.toast('Tanggal, Tim Kerja, dan Nama Kegiatan wajib diisi.');return}
+   const bukti=datum('monitorNewProof');
+   if(bukti&&!/^https:\/\//i.test(bukti)){ED.toast('Bukti Dukung harus tautan HTTPS.');return}
+   save.disabled=true;
+   try{
+    const payload={nama,tanggal,tim,kategori:datum('monitorNewCategory'),ro:datum('monitorNewRO'),
+     sub:datum('monitorNewSub'),bukti,docs:Array(12).fill(false),keuangan:'',validasiDirektur:''};
+    const result=await API.create('monitoring',payload);
+    if(!result?.data?.id)throw Error('Data baru tidak dikembalikan server.');
+    data.push(result.data);
+    closeAdd();
+    document.getElementById('monitorDateSort')?.dispatchEvent(new Event('change',{bubbles:true}));
+    document.dispatchEvent(new Event('workspace-data-updated'));
+    ED.toast('Kegiatan Monitoring berhasil ditambahkan.');
+   }catch(error){ED.toast('Gagal menambah kegiatan: '+error.message)}
+   finally{save.disabled=false}
+  };
   const headerActions=document.createElement('div');
   headerActions.className='ed-monitor-header-actions';
   headerActions.innerHTML='<button type="button" class="btn btn-navy" id="monitorSaveAll">Simpan Perubahan</button><button type="button" class="ed-monitor-cancel" id="monitorCancelDraft">Batalkan draf</button>';
   const sync=heading.querySelector('#syncBtn');
   if(sync)headerActions.prepend(sync);
+  headerActions.prepend(addActivity);
   heading.appendChild(headerActions);
   const saveButton=headerActions.querySelector('#monitorSaveAll');
   const cancelButton=headerActions.querySelector('#monitorCancelDraft');

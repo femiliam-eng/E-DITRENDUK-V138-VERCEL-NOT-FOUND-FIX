@@ -122,6 +122,19 @@
      </table>
     </div>
    </section>
+   <div class="modal-overlay" id="monitorAddModal" role="dialog" aria-modal="true" aria-labelledby="monitorAddTitle">
+    <div class="modal"><div class="modal-head"><div><small>E-DITRENDUK</small><h3 id="monitorAddTitle">Tambah Kegiatan Monitoring</h3></div><button class="modal-close" type="button" id="monitorAddClose">×</button></div>
+    <form id="monitorAddForm"><div class="modal-body"><div class="form-grid">
+    <div class="form-group"><label for="monitorNewDate">Tanggal kegiatan</label><input class="field" type="date" id="monitorNewDate" required></div>
+    <div class="form-group"><label for="monitorNewTeam">Tim Kerja Penanggung Jawab</label><select class="field" id="monitorNewTeam" required><option value="">Pilih Tim Kerja</option><option>PARAMETER</option><option>PJPK</option><option>Manajemen Kinerja</option><option>RUMAH DATAKU</option></select></div>
+    <div class="form-group full"><label for="monitorNewName">Nama Kegiatan</label><input class="field" id="monitorNewName" maxlength="300" required></div>
+    <div class="form-group"><label for="monitorNewCategory">Kategori Kegiatan</label><select class="field" id="monitorNewCategory"><option value="">— Belum ditentukan —</option><option>FULLDAY</option><option>FULLBOARD</option><option>RAPAT DI KANTOR</option><option>RAPAT DI LUAR KANTOR</option><option>PERJALANAN DINAS</option><option>NARASUMBER</option></select></div>
+    <div class="form-group"><label for="monitorNewRO">RO Komponen</label><input class="field" id="monitorNewRO"></div>
+    <div class="form-group"><label for="monitorNewSub">Sub Komponen</label><input class="field" id="monitorNewSub"></div>
+    <div class="form-group full"><label for="monitorNewProof">Bukti Dukung (HTTPS)</label><input class="field" id="monitorNewProof" type="url" placeholder="https://drive.google.com/..."></div>
+    </div><p class="muted">Kegiatan baru akan disimpan dengan checklist dokumen kosong. Kelengkapan dan Validasi Direktur belum ditentukan.</p></div>
+    <div class="modal-foot"><button class="btn btn-outline" id="monitorAddCancel" type="button">Batal</button><button class="btn btn-navy" id="monitorAddSave" type="submit">Simpan Kegiatan</button></div></form></div>
+   </div>
    <div class="modal-overlay" id="syncModal">
     <div class="modal">
      <div class="modal-head">
@@ -170,7 +183,7 @@
   </script>
   <script src="js/app.js?v=152">
   </script>
-  <script src="js/rev14-monitoring.js?v=152"></script>
+  <script src="js/rev14-monitoring.js?v=201"></script>
   <script src="js/pages/monitoring.js"></script>
    <script src="js/v6.js"></script>
    <script src="js/ux.js"></script>

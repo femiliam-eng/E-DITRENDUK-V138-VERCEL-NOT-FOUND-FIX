@@ -11,3 +11,30 @@
 #appSidebar .side-nav .nav-notulensi-links a{display:block;min-height:34px;box-sizing:border-box;font-size:12px;font-weight:500;line-height:1.4;color:#5b6d89;padding:9px 11px;border-radius:7px;text-decoration:none}
 #appSidebar .side-nav .nav-notulensi-links a:hover{background:#eff4fb;color:#173d82}
 #appSidebar .side-nav .nav-notulensi-links a.active{background:#e7efff;color:#173d82;font-weight:750;box-shadow:inset 3px 0 0 #173d82}
+
+/* 1 Dec — consistent sidebar alignments */
+#appSidebar .sidebar .side-nav{display:flex!important;flex-direction:column!important;gap:4px!important}
+#appSidebar .sidebar .side-nav>a,#appSidebar .sidebar .side-nav>.nav-notulensi-group>.nav-notulensi-toggle,#appSidebar .sidebar .side-nav>#workspaceProfileBtn{display:flex!important;align-items:center!important;justify-content:flex-start!important;box-sizing:border-box!important;width:100%!important;min-height:46px!important;padding:10px 13px!important;margin:0!important;gap:12px!important;border-radius:9px!important;text-align:left!important;line-height:1.4!important;font-size:13px!important}
+#appSidebar .sidebar .side-nav .side-icon{height:19px!important;width:19px!important;min-width:19px!important;flex:0 0 19px!important;vertical-align:middle}
+#appSidebar .sidebar .side-nav .nav-notulensi-group{width:100%;min-width:0}
+#appSidebar .sidebar .side-nav .nav-notulensi-links{margin:0 6px 8px 31px!important;padding:3px 0 3px 15px!important}
+#appSidebar .sidebar .side-nav .nav-notulensi-links a{padding:9px 12px!important;min-height:35px!important;font-size:12px!important}
+#appSidebar .sidebar .side-nav .nav-notulensi-toggle[aria-expanded="true"]{background:#e9f0ff!important;box-shadow:inset 4px 0 0 #173d82;color:#173d82!important}
+#appSidebar .sidebar .side-nav a.active{box-shadow:inset 4px 0 0 #173d82}
+#appSidebar .sidebar .side-nav :is(a,button)>span:not(.nav-notulensi-chevron){min-width:0;line-height:1.45}
+
+/* One consistent Simpan Perubahan button style across workspace forms. */
+body[data-page] button.ed-unified-save{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ gap:8px!important;min-height:39px!important;min-width:145px!important;
+ padding:9px 15px!important;border-radius:8px!important;
+ background:#173d82!important;color:#fff!important;border:1px solid #173d82!important;
+ box-shadow:0 2px 5px rgba(23,61,130,.12)!important;font-size:12px!important;
+ font-weight:700!important;line-height:1.35!important;white-space:nowrap!important
+}
+body[data-page] button.ed-unified-save::before{content:"";display:inline-block;flex:0 0 15px;width:15px;height:15px;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2216%22%20height%3D%2216%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M19%2021H5a2%202%200%200%201-2-2V5a2%202%200%200%201%202-2h11l5%205v11a2%202%200%200%201-2%202z%22%2F%3E%3Cpath%20d%3D%22M17%2021v-8H7v8%22%2F%3E%3Cpath%20d%3D%22M7%203v5h8%22%2F%3E%3C%2Fsvg%3E");background-position:center;background-repeat:no-repeat;background-size:15px 15px;opacity:.95}
+body[data-page] button.ed-unified-save:disabled{
+ background:#9aacc9!important;color:#fff!important;border-color:#9aacc9!important;
+ box-shadow:none!important;cursor:not-allowed!important;opacity:.85!important
+}
+body[data-page] button.ed-unified-save:not(:disabled):hover{background:#0f326e!important}

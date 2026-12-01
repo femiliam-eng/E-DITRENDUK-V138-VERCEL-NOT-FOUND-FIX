@@ -35,10 +35,16 @@ function draftIndicator(){
  $('nrSave').disabled=saving||total===0;$('nrCancel').disabled=saving||total===0;
  $('nrDraftCount').textContent=total?total+' perubahan belum disimpan':'';
 }
+function teamColor(name){
+ return name==='PARAMETER'?'nr-team-green':name==='PJPK'?'nr-team-blue':
+ name==='Rumah Dataku'?'nr-team-white':name==='Manajemen Kinerja'?'nr-team-purple':'nr-team-unknown';
+}
 function teamControl(row){
- const category=teamOf(row),raw=String(row.tim_kerja||'').trim();
- return '<div class="nr-team-cell"><span class="nr-team-label '+(category?'nr-has-team':'nr-no-team')+'">'+esc(category||'Belum ditentukan')+'</span>'+
- (!category&&raw?'<small class="nr-raw-label">Sumber: '+esc(raw)+'</small>':'')+'</div>';
+ const value=teamOf(row),raw=String(row.tim_kerja||'').trim();
+ return '<div class="nr-team-cell"><select class="nr-team-select '+teamColor(value)+'" data-nr-team="'+esc(row.id)+'" aria-label="Tim Kerja arahan">'+
+ '<option value=""'+(!value?' selected':'')+'>Belum ditentukan</option>'+
+ teams.map(t=>'<option value="'+esc(t)+'"'+(t===value?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>'+
+ (!value&&raw?'<small class="nr-raw-label">Keterangan sumber: '+esc(raw)+'</small>':'')+'</div>';
 }
 function statusControl(row){
  const value=normalizedStatus(effective(row,'status'));
@@ -74,6 +80,10 @@ function render(){
  $('nrCount').textContent=groups.length+' tanggal · '+visible.length+' dari '+rows.length+' arahan';
  $('nrPageLabel').textContent='Halaman '+(page+1)+' dari '+pages;
  $('nrPrev').disabled=page===0;$('nrNext').disabled=page>=pages-1;
+ $('nrBody').querySelectorAll('[data-nr-team]').forEach(select=>select.onchange=()=>{
+  setDraft(select.dataset.nrTeam,'tim_kerja_kategori',select.value);
+  select.className='nr-team-select '+teamColor(select.value);
+ });
  $('nrBody').querySelectorAll('[data-nr-proof]').forEach(input=>input.addEventListener('input',()=>{
   setDraft(input.dataset.nrProof,'bukti_dukung',input.value);
   input.parentElement.querySelector('.nr-proof-link')?.remove();
