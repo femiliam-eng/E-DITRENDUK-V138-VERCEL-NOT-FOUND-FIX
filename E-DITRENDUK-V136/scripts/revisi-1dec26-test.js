@@ -13,7 +13,10 @@ const layout=program('js/layout.js');
 const planHtml=read('rakom.html'),monitorHtml=read('monitoring.html'),
  archiveHtml=read('arsip.html'),wfhHtml=read('logbook.html'),rakomHtml=read('notulen-rakom.html');
 const nav=read('css/nav-notulensi.css'),wfhStyles=read('css/rev1dec-ui.css');
-assert(plan.includes('plan-detail-row')&&plan.includes('rowspan='),'Manajemen Plan must align output with each direction');
+assert(plan.includes('plan-detail-row'),'Manajemen Plan must align output with each direction');
+assert(plan.includes('plan-group-spacer'),'Use explicit blank cells to avoid row spans');
+assert(!/rowspan=['"]/.test(plan),'No merged cells in Manajemen Plan date groups');
+assert(plan.includes('plan-date-label'),'Dates must render inside a non-overflowing label');
 assert(plan.includes('rakomShown'),'Show repeated Rakom label once per date');
 assert(plan.includes("registerNewDirection(key)")&&plan.includes("pendingDelete.add(id)"),'Group edit must add and delete');
 assert(plan.includes("API.remove('manajemen-plan',id)"),'Delete action must reach API only on save');

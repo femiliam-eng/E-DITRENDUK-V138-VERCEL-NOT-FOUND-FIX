@@ -153,16 +153,21 @@ function paint(){
    const isRakom=displayTeam.toLowerCase()==='rakom';
    const teamName=isRakom&&rakomShown?'':displayTeam;
    if(isRakom)rakomShown=true;
-   const first=index===0,span=items.length;
+   const first=index===0;
+   const singleDate=group.date&&/^20\d{2}-\d{2}-\d{2}$/.test(group.date.key)?group.date.key:group.label;
+   // Nine actual cells in every row: avoids table rowspans stretching a long date group
+   // and prevents values overflowing into adjacent columns.
    htmlRows.push('<tr class="plan-detail-row '+(first?'plan-date-start':'')+'">'+
-    (first?'<td class="plan-group-number" rowspan="'+span+'">'+(gIndex+1)+'</td><td class="plan-group-date" rowspan="'+span+'">'+cell(group.label)+'</td>':'')+
+    (first?'<td class="plan-group-number">'+(gIndex+1)+'</td><td class="plan-group-date"><span class="plan-date-label">'+cell(singleDate)+'</span></td>':
+     '<td class="plan-group-spacer" aria-hidden="true"></td><td class="plan-group-spacer" aria-hidden="true"></td>')+
     '<td class="plan-group-team">'+(teamName?'<span class="plan-team '+(team(displayTeam)?'is-set':'')+'">'+esc(teamName)+'</span>':'')+'</td>'+
     '<td class="plan-arahan">'+cell(effective(row,'arahan'))+'</td>'+
-    (first?'<td class="plan-shared-cell" rowspan="'+span+'">'+groupField(group,'pic')+'</td>':'')+
+    (first?'<td class="plan-shared-cell">'+groupField(group,'pic')+'</td>':'<td class="plan-group-spacer" aria-hidden="true"></td>')+
     '<td class="plan-output">'+cell(effective(row,'output'))+'</td>'+
-    (first?'<td class="plan-group-status" rowspan="'+span+'">'+groupStatusControl(group)+'</td>'+
-     '<td class="plan-proof-cell plan-shared-cell" rowspan="'+span+'">'+groupField(group,'bukti')+'</td>'+
-     '<td class="plan-action plan-shared-cell" rowspan="'+span+'"><button class="btn btn-outline plan-edit" type="button" data-date-edit="'+esc(group.key)+'">Edit</button></td>':'')+'</tr>');
+    (first?'<td class="plan-group-status">'+groupStatusControl(group)+'</td>'+
+     '<td class="plan-proof-cell plan-shared-cell">'+groupField(group,'bukti')+'</td>'+
+     '<td class="plan-action plan-shared-cell"><button class="btn btn-outline plan-edit" type="button" data-date-edit="'+esc(group.key)+'">Edit</button></td>':
+     '<td class="plan-group-spacer" aria-hidden="true"></td><td class="plan-group-spacer" aria-hidden="true"></td><td class="plan-group-spacer" aria-hidden="true"></td>')+'</tr>');
   });
  }
  $('planBody').innerHTML=htmlRows.join('')||'<tr><td colspan="9">Belum ada arahan sesuai filter.</td></tr>';
