@@ -1,0 +1,23 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notulen Rakom — E-DITRENDUK</title>
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/rev14.css?v=156"><link rel="stylesheet" href="css/rev21-filters.css?v=173">
+<link rel="stylesheet" href="css/notulen-rakom.css?v=201"></head>
+<body data-page="notulen" data-subpage="notulen-rakom"><div id="appHeader"></div><div id="appSidebar"></div>
+<main class="main"><div class="crumb">E-DITRENDUK · NOTULENSI · NOTULEN RAKOM</div>
+<div class="page-head"><div><h1>Notulen Rakom</h1><p>Catatan rapat koordinasi berdasarkan Log Book DITRENDUK 2026.</p></div></div>
+<section class="card"><div class="section-title"><div><h3>Daftar Notulen Rakom</h3><span>Disusun berdasarkan tanggal dan Tim Kerja dari catatan sumber.</span></div></div>
+<div class="nr-toolbar"><label>Cari notulen<input type="search" class="field" id="nrSearch" placeholder="Cari arahan, tim, output…"></label>
+<label>Filter Tim Kerja<select class="field" id="nrTeam"><option value="">Semua Tim Kerja</option><option>PARAMETER</option><option>Manajemen Kinerja</option><option>PJPK</option><option>Rumah Dataku</option></select></label>
+<label>Tahun kegiatan<select class="field" id="nrYear"><option value="">Semua tahun</option><option>2026</option><option>2027</option></select></label>
+<button class="btn btn-outline" type="button" id="nrSort" data-order="desc">Tanggal terbaru ↓</button>
+<button class="btn btn-outline" type="button" id="nrReset">Reset filter</button>
+<span id="nrCount" aria-live="polite"></span></div>
+<div class="nr-draft-bar"><button class="btn btn-navy" type="button" id="nrSave" disabled>Simpan Perubahan</button><button class="btn btn-outline" type="button" id="nrCancel" disabled>Batalkan draf</button><span id="nrDraftCount" aria-live="polite"></span></div>
+<div class="table-wrap"><table class="table nr-table">
+<colgroup><col style="width:5%"><col style="width:12%"><col style="width:19%"><col style="width:39%"><col style="width:16%"><col style="width:9%"></colgroup>
+<thead><tr><th>No.</th><th>Tanggal Rakom</th><th>Tim Kerja</th><th>Arahan Direktur</th><th>Bukti Dukung</th><th>Status</th></tr></thead>
+<tbody id="nrBody"><tr><td colspan="6">Memuat notulen Rakom…</td></tr></tbody></table></div>
+<div class="nr-pagination"><button class="btn btn-outline" type="button" id="nrPrev">Sebelumnya</button><span id="nrPageLabel"></span><button class="btn btn-outline" type="button" id="nrNext">Berikutnya</button></div>
+<p class="nr-hint">Arahan disusun sesuai catatan Excel. Tim Kerja dapat dipilih dari empat kategori tanpa mengubah keterangan asli Excel. Perubahan baru tersimpan setelah menekan Simpan Perubahan.</p>
+</section></main>
+<script src="js/data.js"></script><script src="js/api.js"></script><script src="js/layout.js"></script><script src="js/notulen-rakom.js?v=201"></script><script src="js/ux.js"></script></body></html>

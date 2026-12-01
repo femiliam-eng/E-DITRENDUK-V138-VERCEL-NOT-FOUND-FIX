@@ -64,7 +64,8 @@ function createApp({pool,storage,attachmentStorage}={}){
  const loginIdentityLimiter=createSharedLimiter(pool,{prefix:'login-identity',limit:8,windowMs:15*60*1000});
  const photoUploadLimiter=createSharedLimiter(pool,{prefix:'photo-upload',limit:12,windowMs:15*60*1000});
  const resetLimiter=createSharedLimiter(pool,{prefix:'password-reset',limit:1,windowMs:60*1000});
- const uploadHandler=storage?notulen.createHandler({pool,storage,readJson,json,uid:(prefix)=>`${prefix}_${crypto.randomUUID()}`,rateLimit:(accountId)=>uploadLimiter.allow(accountId)}):null;
+ const previewReadStorage=storage||{async put(){throw Error('Storage belum tersedia.')},async get(){throw Error('Storage belum tersedia.')},async remove(){}};
+  const uploadHandler=notulen.createHandler({pool,storage:previewReadStorage,readJson,json,uid:(prefix)=>`${prefix}_${crypto.randomUUID()}`,rateLimit:(accountId)=>uploadLimiter.allow(accountId)});
  async function api(req,res,url){
   if(url.pathname==='/api/health')return json(res,200,{ok:true,driver:'postgresql'});
   if(url.pathname==='/api/ready'){try{const readiness=await checkPostgresReadiness(pool);return json(res,readiness.ok?200:503,{ok:readiness.ok,driver:'postgresql',...(!readiness.ok?{missingTables:readiness.missing}: {})});}catch{return json(res,503,{ok:false});}}
@@ -168,12 +169,53 @@ function createApp({pool,storage,attachmentStorage}={}){
    if(!resolved)return json(res,404,{ok:false,message:'Permintaan reset tidak ditemukan atau sudah selesai.'});
    return json(res,200,{ok:true,message:'Kata sandi sementara berhasil dibuat.'});
   }
-  if(/^\/api\/accounts(?:\/|$)/.test(url.pathname))return admin.handle({req,res,url,user,pool,readJson,json,uid:(p)=>`${p}_${crypto.randomUUID()}`,hashPassword,validPassword});
+  const notulenRakomId=url.pathname.match(/^\/api\/notulen-rakom\/(nr2026-[0-9]+)$/);
+   if(url.pathname==='/api/notulen-rakom'||notulenRakomId){
+    let permissions=user.permissions||[];
+    if(typeof permissions==='string'){try{permissions=JSON.parse(permissions)}catch{permissions=[]}}
+    const authorized=user.status==='Aktif'&&(user.role==='Superadmin'||String(user.role||'').includes('Admin')||(Array.isArray(permissions)&&permissions.includes('notulen')));
+    if(!authorized)return json(res,403,{ok:false,message:'Anda tidak memiliki akses ke Notulen Rakom.'});
+    const publicFields='id,tanggal,tanggal_iso,tim_kerja,tim_kerja_kategori,output,arahan_deputi,arahan_direktur,bukti_dukung,status,deadline,progres,source_row';
+    if(url.pathname==='/api/notulen-rakom'&&req.method==='GET'){
+     const {rows}=await pool.query('SELECT '+publicFields+' FROM public.notulen_rakom ORDER BY tanggal_iso DESC NULLS LAST,source_row ASC');
+     return json(res,200,{ok:true,data:rows});
+    }
+    if(notulenRakomId&&req.method==='PATCH'){
+     const body=await readJson(req);
+     if(!body||typeof body!=='object'||Array.isArray(body))return json(res,400,{ok:false,message:'Format perubahan tidak valid.'});
+     const allowedFields=['tim_kerja_kategori','bukti_dukung','status'];
+     const entries=Object.entries(body);
+     if(!entries.length||entries.some(([key])=>!allowedFields.includes(key)))return json(res,400,{ok:false,message:'Hanya Tim Kerja, Bukti Dukung, dan Status yang boleh diperbarui.'});
+     for(const [field,value] of entries){
+      if(typeof value!=='string')return json(res,400,{ok:false,message:'Nilai harus berupa teks.'});
+      if(field==='status'&&!['','On Proses','Selesai'].includes(value))return json(res,400,{ok:false,message:'Status tidak tersedia.'});
+      if(field==='tim_kerja_kategori'&&!['','PARAMETER','Manajemen Kinerja','PJPK','Rumah Dataku'].includes(value))return json(res,400,{ok:false,message:'Tim Kerja tidak tersedia.'});
+      if(field==='bukti_dukung'){
+       if(value.length>1500)return json(res,400,{ok:false,message:'Tautan bukti terlalu panjang.'});
+       if(value.trim()){
+        let parsed;try{parsed=new URL(value.trim())}catch{return json(res,400,{ok:false,message:'Tautan Bukti Dukung tidak valid.'})}
+        if(parsed.protocol!=='https:'||!parsed.hostname||parsed.username||parsed.password)
+         return json(res,400,{ok:false,message:'Bukti Dukung harus berupa tautan https://.'});
+       }
+      }
+     }
+     const fields=entries.map(([field],index)=>field+'=$'+(index+1)).join(',');
+     const args=[...entries.map(([,value])=>value),notulenRakomId[1]];
+     const result=await pool.query('UPDATE public.notulen_rakom SET '+fields+' WHERE id=$'+args.length+' RETURNING '+publicFields,args);
+     if(!result.rows.length)return json(res,404,{ok:false,message:'Arahan tidak ditemukan.'});
+     await pool.query('INSERT INTO audit_logs(id,account_id,action,resource,resource_id,detail) VALUES($1,$2,$3,$4,$5,$6::jsonb)',[
+      'audit_'+crypto.randomUUID(),user.id,'UPDATE','notulen-rakom',notulenRakomId[1],JSON.stringify({fields:entries.map(([key])=>key)})
+     ]);
+     return json(res,200,{ok:true,data:result.rows[0]});
+    }
+    return json(res,405,{ok:false,message:'Metode tidak didukung.'});
+   }
+   if(/^\/api\/accounts(?:\/|$)/.test(url.pathname))return admin.handle({req,res,url,user,pool,readJson,json,uid:(p)=>`${p}_${crypto.randomUUID()}`,hashPassword,validPassword});
   if(/^\/api\/fasilitasi\/[a-zA-Z0-9_-]{1,100}\/attachments(?:\/|$)/.test(url.pathname))return fasilitasiAttachment?fasilitasiAttachment({req,res,url,user,readJson,json}):json(res,503,{ok:false,message:'Storage bukti fasilitasi belum tersedia.'});
   if(/^\/api\/agenda\/[a-zA-Z0-9_-]{1,100}\/attachments(?:\/|$)/.test(url.pathname))return attachment?attachment({req,res,url,user,readJson,json}):json(res,503,{ok:false,message:'Storage lampiran belum tersedia.'});
   if(/^\/api\/(agenda|task-deadline)(?:\/|$)/.test(url.pathname))return agenda.handle({req,res,url,user,repo:payload,readJson,json,audit:async(accountId,action,resource,resourceId)=>pool.query('INSERT INTO audit_logs(id,account_id,action,resource,resource_id,detail) VALUES($1,$2,$3,$4,$5,$6::jsonb)',[`audit_${crypto.randomUUID()}`,accountId,action,resource,resourceId,'{}'])});
-  if(/^\/api\/(monitoring|logbook|archive|users|disposisi|petugas|schedules|fasilitasi)(?:\/|$)/.test(url.pathname)||['/api/bootstrap','/api/dashboard','/api/audit','/api/reminders'].includes(url.pathname))return unified.handle({req,res,url,user,repo:payload,pool,readJson,json});
-  if(/^\/api\/notulen-submissions(?:\/|$)/.test(url.pathname))return uploadHandler?uploadHandler({req,res,url,user}):json(res,503,{ok:false,message:'Storage notulen belum tersedia.'});
+  if(/^\/api\/(monitoring|logbook|archive|users|disposisi|manajemen-plan|petugas|schedules|fasilitasi)(?:\/|$)/.test(url.pathname)||['/api/bootstrap','/api/dashboard','/api/audit','/api/reminders'].includes(url.pathname))return unified.handle({req,res,url,user,repo:payload,pool,readJson,json});
+  if(/^\/api\/notulen-submissions(?:\/|$)/.test(url.pathname))return (!storage&&req.method==='POST')?json(res,503,{ok:false,message:'Penyimpanan unggahan notulensi belum tersedia pada Preview.'}):uploadHandler({req,res,url,user});
   return json(res,404,{ok:false,message:'Endpoint tidak tersedia pada runtime PostgreSQL.'});
  }
  return http.createServer(async(req,res)=>{
