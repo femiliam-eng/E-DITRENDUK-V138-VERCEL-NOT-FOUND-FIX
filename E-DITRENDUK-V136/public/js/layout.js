@@ -254,3 +254,43 @@ document.addEventListener('layout:ready',()=>{
   watcher.observe(target,{childList:true,subtree:true});
  }
 });
+
+
+/* Popup Tambah: tombol Hapus pada footer hanya membersihkan isian belum disimpan. */
+(function installFooterHapus() {
+ function enhance(overlay) {
+  if(!overlay||!overlay.matches('.modal-overlay'))return;
+  const box=overlay.querySelector(':scope > .modal');
+  const heading=box?.querySelector('.modal-head h3'),body=box?.querySelector('.modal-body'),foot=box?.querySelector('.modal-foot');
+  if(!heading||!body||!foot||!/^Tambah(?:\s|$)/i.test(heading.textContent.trim()))return;
+  if(foot.querySelector('[data-footer-hapus],.ed-modal-delete'))return;
+  const button=document.createElement('button');
+  button.type='button';button.className='btn btn-outline ed-modal-delete';
+  button.setAttribute('data-footer-hapus','');button.textContent='Hapus';
+  button.onclick=()=>{
+   body.querySelectorAll('input,textarea,select').forEach(f=>{
+    if(f.disabled||f.readOnly||f.type==='hidden')return;
+    if(f.type==='checkbox'||f.type==='radio')f.checked=false;
+    else if(f.tagName==='SELECT')f.selectedIndex=0;else f.value='';
+   });
+   ED.toast('Isian yang belum disimpan dibersihkan.');
+  };
+  foot.insertBefore(button,foot.firstChild);
+ }
+ function init(){
+  document.querySelectorAll('.modal-overlay').forEach(enhance);
+  new MutationObserver(records=>{
+   for(const record of records){
+    const owner=record.target.nodeType===1?record.target.closest('.modal-overlay'):null;
+    if(owner)enhance(owner);
+    for(const node of record.addedNodes){
+     if(node.nodeType!==1)continue;
+     if(node.matches('.modal-overlay'))enhance(node);
+     node.querySelectorAll('.modal-overlay').forEach(enhance);
+    }
+   }
+  }).observe(document.body,{childList:true,subtree:true});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
+ else init();
+})();
