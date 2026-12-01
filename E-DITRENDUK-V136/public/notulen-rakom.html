@@ -1,11 +1,11 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Notulen Rakom — E-DITRENDUK</title>
 <link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/rev14.css?v=156"><link rel="stylesheet" href="css/rev21-filters.css?v=173">
-<link rel="stylesheet" href="css/notulen-rakom.css?v=201"></head>
+<link rel="stylesheet" href="css/notulen-rakom.css?v=202"></head>
 <body data-page="notulen" data-subpage="notulen-rakom"><div id="appHeader"></div><div id="appSidebar"></div>
 <main class="main"><div class="crumb">E-DITRENDUK · NOTULENSI · NOTULEN RAKOM</div>
 <div class="page-head"><div><h1>Notulen Rakom</h1><p>Catatan rapat koordinasi berdasarkan Log Book DITRENDUK 2026.</p></div></div>
-<section class="card"><div class="section-title"><div><h3>Daftar Notulen Rakom</h3><span>Disusun berdasarkan tanggal dan Tim Kerja dari catatan sumber.</span></div></div>
+<section class="card"><div class="section-title"><div><h3>Daftar Notulen Rakom</h3><span>Disusun berdasarkan tanggal dan Tim Kerja dari catatan sumber.</span></div><button class="btn btn-navy" type="button" id="nrAdd">+ Tambah Arahan</button></div>
 <div class="nr-toolbar"><label>Cari notulen<input type="search" class="field" id="nrSearch" placeholder="Cari arahan, tim, output…"></label>
 <label>Filter Tim Kerja<select class="field" id="nrTeam"><option value="">Semua Tim Kerja</option><option>PARAMETER</option><option>Manajemen Kinerja</option><option>PJPK</option><option>Rumah Dataku</option></select></label>
 <label>Tahun kegiatan<select class="field" id="nrYear"><option value="">Semua tahun</option><option>2026</option><option>2027</option></select></label>
@@ -20,4 +20,30 @@
 <div class="nr-pagination"><button class="btn btn-outline" type="button" id="nrPrev">Sebelumnya</button><span id="nrPageLabel"></span><button class="btn btn-outline" type="button" id="nrNext">Berikutnya</button></div>
 <p class="nr-hint">Arahan disusun sesuai catatan Excel. Tim Kerja dapat dipilih dari empat kategori tanpa mengubah keterangan asli Excel. Perubahan baru tersimpan setelah menekan Simpan Perubahan.</p>
 </section></main>
-<script src="js/data.js"></script><script src="js/api.js"></script><script src="js/layout.js"></script><script src="js/notulen-rakom.js?v=201"></script><script src="js/ux.js"></script></body></html>
+
+<div class="modal-overlay" id="nrAddModal">
+ <div class="modal nr-create-modal" role="dialog" aria-modal="true" aria-labelledby="nrAddTitle">
+  <div class="modal-head"><h3 id="nrAddTitle">Tambah Arahan Notulen Rakom</h3><button class="modal-close" type="button" id="nrAddClose" aria-label="Tutup">×</button></div>
+  <form id="nrAddForm">
+   <div class="modal-body">
+    <p class="nr-create-help">Isi arahan baru sesuai kolom Daftar Notulen Rakom. Data lama tidak berubah.</p>
+    <div class="nr-create-grid">
+     <label>Tanggal Rakom <input id="nrAddDate" name="tanggal_iso" class="field" type="date" min="2026-01-01" max="2027-12-31" required></label>
+     <label>Tim Kerja <select id="nrAddTeam" name="tim_kerja_kategori" class="field">
+      <option value="">Belum ditentukan</option>
+      <option value="PARAMETER">PARAMETER</option><option value="Manajemen Kinerja">Manajemen Kinerja</option>
+      <option value="PJPK">PJPK</option><option value="Rumah Dataku">Rumah Dataku</option>
+     </select></label>
+     <label class="nr-create-full">Arahan Direktur <textarea id="nrAddDirection" name="arahan_direktur" class="field" rows="5" maxlength="12000" placeholder="Tuliskan arahan Direktur…" required></textarea></label>
+     <label class="nr-create-full">Bukti Dukung <input id="nrAddProof" name="bukti_dukung" class="field" type="url" maxlength="1500" placeholder="https://drive.google.com/…"></label>
+     <label>Status <select id="nrAddStatus" name="status" class="field">
+      <option value="">— Pilih —</option><option value="On Proses">On Proses</option><option value="Selesai">Selesai</option>
+     </select></label>
+    </div>
+   </div>
+   <div class="modal-foot"><button class="btn btn-outline ed-modal-delete" type="button" id="nrAddClear">Hapus</button><button class="btn btn-outline" type="button" id="nrAddCancel">Batal</button><button class="btn btn-navy" type="submit" id="nrAddSave">Simpan Arahan</button></div>
+  </form>
+ </div>
+</div>
+
+<script src="js/data.js"></script><script src="js/api.js"></script><script src="js/layout.js"></script><script src="js/notulen-rakom.js?v=202"></script><script src="js/ux.js"></script></body></html>
