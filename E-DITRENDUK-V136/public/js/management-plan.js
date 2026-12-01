@@ -5,6 +5,7 @@ const teams=['PARAMETER','PJPK','Manajemen Kinerja','RUMAH DATAKU'];
 const statuses=['Selesai','Belum','On Proses'];
 const fields={tanggal:'planDate',tim:'planEditTeam',arahan:'planDirection',pic:'planPic',output:'planOutput',status:'planStatus',bukti:'planProof'};
 let rows=[],activeId=null,busy=false,editingDateKey=null;
+let selectedPlanButir=0;
 const pendingDelete=new Set(),pendingNew=[];
 const drafts=new Map();
 const esc=v=>ED.esc(String(v??''));
@@ -96,6 +97,21 @@ function groupEdit(key){
  if(!match.length)return;
  editingDateKey=key;
  const host=$('planGroupEditBody');host.replaceChildren();
+ const footerDelete=$('planGroupEditDelete');
+ const chooseButir=index=>{
+  const points=[...host.querySelectorAll('.plan-edit-point')];
+  selectedPlanButir=Math.max(0,Math.min(index,points.length-1));
+  points.forEach((p,i)=>p.classList.toggle('is-selected',i===selectedPlanButir));
+  const point=points[selectedPlanButir];
+  const original=point?.querySelector('.plan-remove-point');
+  footerDelete.disabled=!original;
+  footerDelete.textContent=(original?.textContent.trim()||'Hapus Arahan')+' · Butir '+(selectedPlanButir+1);
+ };
+ footerDelete.onclick=()=>{
+  const buttons=[...host.querySelectorAll('.plan-remove-point')];
+  buttons[selectedPlanButir]?.click();
+ };
+ 
  const note=document.createElement('p');note.className='plan-edit-note';
  note.textContent='Arahan pada tanggal ini dapat diedit, ditambah, atau dihapus. Semua perubahan baru dikirim saat Simpan Perubahan.';
  host.appendChild(note);
@@ -115,6 +131,10 @@ function groupEdit(key){
   };
   item.classList.toggle('is-removed',isRemoved);
   item.append(heading,remove);
+  item.addEventListener('click',()=>chooseButir(index));
+  item.addEventListener('focusin',()=>chooseButir(index));
+  item.tabIndex=0;
+ 
   for(const [field,title] of [['tim','Tim Kerja'],['arahan','Arahan Direktur'],['output','Output']]){
    const wrap=document.createElement('label');wrap.textContent=title;
    const control=document.createElement(field==='arahan'?'textarea':'input');
@@ -132,7 +152,13 @@ function groupEdit(key){
  match.forEach((r,i)=>createPoint(r,i));
  pendingNew.filter(x=>x.dateKey===key).forEach((x,i)=>createPoint(x.added,match.length+i,true,pendingNew.indexOf(x)));
  $('planGroupEditTitle').textContent='Edit · '+match[0].tanggal;
- $('planGroupEditAdd').onclick=()=>registerNewDirection(key);
+
+ chooseButir(selectedPlanButir);
+ $('planGroupEditAdd').onclick=()=>{
+  selectedPlanButir=match.length+pendingNew.filter(x=>x.dateKey===key).length;
+  registerNewDirection(key);
+ };
+ 
  ED.open('planGroupEditModal');
  updateDraftIndicator();
 }
@@ -241,7 +267,27 @@ $('planCancel').onclick=close;$('planClose').onclick=close;
 $('planSaveDrafts').onclick=saveDrafts;
 $('planCancelDrafts').onclick=()=>{if(!(drafts.size||pendingDelete.size||pendingNew.length)||!confirm('Batalkan seluruh perubahan yang belum disimpan?'))return;drafts.clear();pendingDelete.clear();pendingNew.length=0;paint()};
 $('planStatus').onchange=()=>{$('planStatus').className='field plan-status-select '+statusTone($('planStatus').value)};
-$('planForm').onsubmit=async event=>{
+
+ $('planDelete').onclick=async()=>{
+  if(busy)return;
+  if(!activeId){
+   for(const input of Object.values(fields))$(input).value='';
+   $('planStatus').value='Belum';
+   ED.toast('Isian yang belum disimpan dibersihkan.');return;
+  }
+  const id=String(activeId);
+  if(!await ED.confirmAction('Hapus arahan Direktur ini?'))return;
+  busy=true;$('planDelete').disabled=true;
+  try{
+   await API.remove('manajemen-plan',id);
+   rows=rows.filter(row=>String(row.id)!==id);
+   drafts.delete(id);pendingDelete.delete(id);
+   activeId=null;close();paint();notify();
+   ED.toast('Arahan berhasil dihapus.');
+  }catch(error){ED.toast('Gagal menghapus: '+error.message)}
+  finally{busy=false;$('planDelete').disabled=false}
+ };
+ $('planForm').onsubmit=async event=>{
  event.preventDefault();if(busy)return;
  const patch=Object.fromEntries(Object.entries(fields).map(([key,input])=>[key,$(input).value.trim()]));
  if(!patch.arahan)return ED.toast('Arahan Direktur wajib diisi.');
