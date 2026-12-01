@@ -774,6 +774,30 @@ pageLogbook = function () {
         pageLogbook();
     };
 
+
+    const deleteLogButton = document.getElementById('deleteLogDetail');
+    if (deleteLogButton) deleteLogButton.onclick = async () => {
+        const id = String(window.__logbookEditingId || '');
+        const row = (D.logbook || []).find(item => String(item.id) === id);
+        if (!row) return ED.toast('Aktivitas logbook tidak ditemukan.');
+        if (!await ED.confirmAction('Hapus aktivitas logbook ini?')) return;
+        deleteLogButton.disabled = true;
+        try {
+            await API.remove('logbook', id);
+            D.logbook = (D.logbook || []).filter(item => String(item.id) !== id);
+            window.__logbookEditingId = null;
+            ED.close('logDetailModal');
+            document.dispatchEvent(new Event('workspace-data-updated'));
+            try {localStorage.setItem('ed_workspace_updated', String(Date.now()));} catch (_) {}
+            pageLogbook();
+            ED.toast('Aktivitas berhasil dihapus.');
+        } catch (error) {
+            ED.toast('Gagal menghapus aktivitas: ' + error.message);
+        } finally {
+            deleteLogButton.disabled = false;
+        }
+    };
+
     document.getElementById('saveLog').onclick = async () => {
         const fields = [...document.querySelectorAll('#logModal .field')];
         const row = {
