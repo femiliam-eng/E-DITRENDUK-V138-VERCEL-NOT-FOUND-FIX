@@ -29,6 +29,10 @@
             <div class="kpi"><b id="moduleTotal">9</b><span>Modul Aplikasi</span></div>
         </div>
 
+        <section class="card" style="margin-bottom:14px" id="globalMenuSettings">
+            <div class="section-title"><div><h3>Pengaturan menu untuk seluruh pengguna</h3><span>Menu yang disembunyikan Superadmin tidak tampil pada akun lain. Arsip sementara tetap disembunyikan.</span></div><button type="button" class="btn btn-navy btn-sm" id="saveMenuVisibility">Simpan pengaturan menu</button></div>
+            <div id="menuVisibilityGrid" class="permission-grid" role="group" aria-label="Menu yang ditampilkan"></div><p id="menuVisibilityStatus" role="status"></p>
+        </section>
         <section class="card" style="margin-bottom:14px" id="resetRequestCard">
             <div class="section-title"><div><h3>Permintaan reset kata sandi</h3><span>Permintaan dari halaman login. Superadmin dapat menerbitkan kata sandi sementara.</span></div><button class="btn btn-outline btn-sm" id="refreshResetRequests">Muat ulang</button></div>
             <div class="table-wrap"><table class="table"><thead><tr><th>Pengguna</th><th>Diminta</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="resetRequestBody"></tbody></table></div>
@@ -70,7 +74,7 @@
     <div class="modal-overlay" id="resetModal">
         <div class="modal modal-sm">
             <div class="modal-head"><div><small>KEAMANAN AKUN</small><h3>Atur ulang kata sandi</h3></div><button class="modal-close" data-close>×</button></div>
-            <div class="modal-body"><p id="resetName"></p><div class="form-group"><label>Kata sandi baru</label><input class="field" id="resetValue" type="password" value="Ditrenduk2026!"></div><small>Pengguna akan ditandai untuk mengganti kata sandi pada implementasi production.</small></div>
+            <div class="modal-body"><p id="resetName"></p><div class="form-group"><label>Kata sandi baru</label><input class="field" id="resetValue" type="password" value="Ditrenduk2026!"></div><small><strong>Masa berlaku password sementara: 7 hari sejak diterbitkan.</strong> Setelah kedaluwarsa, Superadmin harus menerbitkan password baru. Setelah login, pengguna wajib menggantinya.</small></div>
             <div class="modal-foot"><button class="btn btn-outline" data-close>Batal</button><button class="btn btn-navy" id="confirmReset">Atur ulang</button></div>
         </div>
     </div>
@@ -84,7 +88,7 @@
    <script src="js/ux.js"></script>
 <div class="modal-overlay" id="requestResetModal" role="dialog" aria-modal="true" aria-labelledby="requestResetTitle">
  <div class="modal"><div class="modal-head"><div><small>KEAMANAN AKUN</small><h3 id="requestResetTitle">Terbitkan kata sandi sementara</h3></div><button class="modal-close" data-close aria-label="Tutup">×</button></div>
- <div class="modal-body"><p id="requestResetIdentity" style="font-weight:700"></p><p style="color:#778197">Buat kata sandi sementara yang unik. Pegawai wajib menggantinya setelah masuk. Sampaikan melalui saluran pribadi yang disetujui instansi.</p><div class="form-group"><label for="requestResetPassword">Kata sandi sementara</label><input class="field" type="password" id="requestResetPassword" autocomplete="new-password" minlength="10" placeholder="Minimal 10 karakter"></div><p id="requestResetError" role="alert" style="color:#b42332;min-height:18px"></p></div>
+ <div class="modal-body"><p id="requestResetIdentity" style="font-weight:700"></p><p style="color:#778197">Buat kata sandi sementara yang unik. Pegawai wajib menggantinya setelah masuk. Sampaikan melalui saluran pribadi yang disetujui instansi. <strong>Password sementara berlaku 7 hari sejak diterbitkan.</strong></p><div class="form-group"><label for="requestResetPassword">Kata sandi sementara</label><input class="field" type="password" id="requestResetPassword" autocomplete="new-password" minlength="10" placeholder="Minimal 10 karakter"></div><p id="requestResetError" role="alert" style="color:#b42332;min-height:18px"></p></div>
  <div class="modal-foot"><button class="btn btn-outline" data-close>Batal</button><button class="btn btn-navy" id="confirmRequestReset">Terbitkan password</button></div></div></div>
 </body>
 </html>
