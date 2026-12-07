@@ -21,7 +21,7 @@ function createPostgresPasswordResetRepository(pool){
     await client.query('BEGIN');
     const {rows}=await client.query("SELECT account_id FROM password_reset_requests WHERE id=$1 AND status='Menunggu' FOR UPDATE",[id]);
     if(!rows.length){await client.query('ROLLBACK');return false}
-    await client.query('UPDATE accounts SET password_hash=$2,must_change_password=true,temporary_password_expires_at=now()+interval '7 days',updated_at=now() WHERE id=$1',[rows[0].account_id,passwordHash]);
+    await client.query(`UPDATE accounts SET password_hash=$2,must_change_password=true,temporary_password_expires_at=now()+interval '7 days',updated_at=now() WHERE id=$1`,[rows[0].account_id,passwordHash]);
     await client.query('UPDATE auth_sessions SET revoked_at=now() WHERE account_id=$1 AND revoked_at IS NULL',[rows[0].account_id]);
     await client.query("UPDATE password_reset_requests SET status='Selesai',resolved_at=now(),resolved_by=$2 WHERE id=$1",[id,adminId]);
     await client.query('COMMIT');return true;
