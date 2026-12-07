@@ -39,7 +39,7 @@ function createHandler({pool,storage,readJson,json,uid,rateLimit}={}){
    }
 
    if(rateLimit&&!await rateLimit(user.id))return json(res,429,{ok:false,message:'Terlalu banyak unggahan.'});
-   let parsed;try{parsed=validate(await readJson(req))}catch(e){if(e.statusCode===400)return json(res,400,{ok:false,message:e.message});throw e}
+   let parsed;try{parsed=validate(b)}catch(e){if(e.statusCode===400)return json(res,400,{ok:false,message:e.message});throw e}
    const id=uid('hasilnotulen'),key=id+'.'+parsed.ext;
    await storage.put(key,parsed.bytes,parsed.mime);
    try{
