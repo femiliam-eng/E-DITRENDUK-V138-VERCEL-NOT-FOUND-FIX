@@ -1,7 +1,7 @@
 document.addEventListener('layout:ready', async () => {
         const modules = [
-            ['beranda','Beranda'],['fasilitasi','Fasilitasi Ditrenduk'],['repository','Repository'],['notulen','Buat Notulen'],['rakom','RAKOM'],
-            ['monitoring','Monitoring'],['agenda','Agenda Kegiatan'],['task-deadline','Task Deadline'],['logbook','Logbook'],['pengguna','Pengguna']
+            ['beranda','Beranda'],['repository','Repository'],['notulen','Buat Notulen'],['rakom','RAKOM'],
+            ['monitoring','Monitoring'],['agenda','Agenda Kegiatan'],['task-deadline','Task Deadline'],['logbook','Logbook'],['arsip','Arsip (sementara tersembunyi)'],['pengguna','Pengguna']
         ];
         let rows = [], editing = null, resetId = null, pendingResetRequestId = null;
         // Pengaturan navigasi disimpan di server, bukan localStorage akun masing-masing.
@@ -35,7 +35,7 @@ document.addEventListener('layout:ready', async () => {
         const permissionGrid = document.getElementById('permissionGrid');
         permissionGrid.innerHTML = modules.map(([id,label]) => `<label class="permission-item"><input type="checkbox" value="${id}"> <span>${label}</span></label>`).join('');
 
-        const defaults = role => (role==='Superadmin' || role.includes('Admin')) ? modules.map(x=>x[0]) : ['beranda','repository','rakom','monitoring','logbook'];
+        const defaults = role => (role==='Superadmin' || role.includes('Admin')) ? modules.map(x=>x[0]) : ['beranda','repository','rakom','monitoring','logbook','arsip'];
         function selectedPermissions(){ return [...permissionGrid.querySelectorAll('input:checked')].map(x=>x.value); }
         function setPermissions(list){ permissionGrid.querySelectorAll('input').forEach(x=>x.checked=(list||[]).includes(x.value)); }
         function updateKpis(){document.getElementById('userTotal').textContent=rows.length;document.getElementById('activeTotal').textContent=rows.filter(x=>x.status==='Aktif').length;document.getElementById('adminTotal').textContent=rows.filter(x=>(x.role==='Superadmin' || x.role.includes('Admin'))).length;}
