@@ -1,7 +1,7 @@
 'use strict';
 // PostgreSQL-only Superadmin account management. All mutations are transactional.
 const MODULES=new Set(['beranda','repository','notulen','rakom','monitoring','jadwal','logbook','arsip','pengguna','agenda','task-deadline']);
-const fields='id,username,email,name,role,status,unit,permissions,must_change_password,created_at,updated_at';
+const fields='id,username,email,name,role,status,unit,permissions,must_change_password,temporary_password_expires_at,created_at,updated_at';
 const clean=x=>String(x??'').trim();
 const publicRow=r=>({...r,permissions:Array.isArray(r.permissions)?r.permissions:JSON.parse(r.permissions||'[]'),mustChangePassword:!!r.must_change_password});
 const permissions=(p,old)=>p===undefined?old:[...new Set(p.filter(x=>MODULES.has(x)))];
@@ -23,7 +23,7 @@ async function handle({req,res,url,user,pool,readJson,json,uid,hashPassword,vali
   const client=await pool.connect();try{
    await client.query('BEGIN');const r=await client.query('SELECT id FROM accounts WHERE id=$1 FOR UPDATE',[id]);
    if(!r.rows.length){await client.query('ROLLBACK');return send(404,{ok:false,message:'Akun tidak ditemukan.'})}
-   await client.query('UPDATE accounts SET password_hash=$2,must_change_password=true,updated_at=now() WHERE id=$1',[id,hashPassword(b.password)]);
+   await client.query('UPDATE accounts SET password_hash=$2,must_change_password=true,temporary_password_expires_at=now()+interval '7 days',updated_at=now() WHERE id=$1',[id,hashPassword(b.password)]);
    await client.query('UPDATE auth_sessions SET revoked_at=now() WHERE account_id=$1 AND revoked_at IS NULL',[id]);
    await client.query('INSERT INTO audit_logs(id,account_id,action,resource,resource_id,detail) VALUES($1,$2,$3,$4,$5,$6::jsonb)',[uid('audit'),user.id,'RESET_PASSWORD','account',id,'{}']);
    await client.query('COMMIT');return send(200,{ok:true});
