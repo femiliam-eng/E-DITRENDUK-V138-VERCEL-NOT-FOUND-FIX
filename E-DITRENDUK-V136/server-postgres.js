@@ -40,7 +40,7 @@ function hashToken(t){return crypto.createHash('sha256').update(t).digest('hex')
 function verifyPassword(password,stored){const parts=String(stored||'').split(':');if(parts.length!==2)return false;try{const actual=scryptSync(String(password),parts[0],64),expected=Buffer.from(parts[1],'hex');return actual.length===expected.length&&timingSafeEqual(actual,expected);}catch{return false;}}
 function hashPassword(password){const salt=crypto.randomBytes(16).toString('hex');return `${salt}:${scryptSync(password,salt,64).toString('hex')}`;}
 function validPassword(p){return typeof p==='string'&&p.length>=10&&/[A-Z]/.test(p)&&/[a-z]/.test(p)&&/[0-9]/.test(p);}
-function publicUser(u){return {id:u.id,username:u.username,name:u.name,email:u.email,role:u.role,status:u.status,unit:u.unit,permissions:u.permissions,must_change_password:u.must_change_password,mustChangePassword:!!u.must_change_password};}
+function publicUser(u){return {id:u.id,username:u.username,name:u.name,email:u.email,role:u.role,status:u.status,unit:u.unit,permissions:u.permissions,temporaryPasswordExpiresAt:u.temporary_password_expires_at||null,must_change_password:u.must_change_password,mustChangePassword:!!u.must_change_password};}
 // In-memory limiter for single-process deployments; use shared Redis for multi-instance limits.
 function createWindowLimiter({limit,windowMs,now=Date.now}){
  const hits=new Map();
@@ -76,6 +76,7 @@ function createApp({pool,storage,attachmentStorage}={}){
    const identityAllowed=await loginIdentityLimiter.allow(identity.toLowerCase()||'<empty>');
    if(!ipAllowed||!identityAllowed)return json(res,429,{ok:false,message:'Terlalu banyak percobaan login.'});
    const user=await accounts.byUsername(identity);
+   if(user?.must_change_password && user.temporary_password_expires_at && new Date(user.temporary_password_expires_at).getTime()<=Date.now())return json(res,401,{ok:false,message:'Kata sandi sementara telah kedaluwarsa (masa berlaku 7 hari). Minta reset baru kepada Superadmin.'});
    if(!user||user.status!=='Aktif'||!verifyPassword(b.password,user.password_hash)){
     return json(res,401,{ok:false,message:'Username atau kata sandi salah.'});
    }
@@ -167,6 +168,23 @@ function createApp({pool,storage,attachmentStorage}={}){
    const resolved=await resets.resolve(resolveMatch[1],hashPassword(b.password),user.id);
    if(!resolved)return json(res,404,{ok:false,message:'Permintaan reset tidak ditemukan atau sudah selesai.'});
    return json(res,200,{ok:true,message:'Kata sandi sementara berhasil dibuat.'});
+  }
+  // Konfigurasi menu disimpan bersama sehingga setiap akun melihat hasil pengaturan Superadmin.
+  if(url.pathname==='/api/workspace/menu-settings'){
+   if(req.method==='GET'){
+    const result=await pool.query("SELECT hidden_modules FROM workspace_menu_settings WHERE id='global'");
+    return json(res,200,{ok:true,data:{hiddenModules:result.rows[0]?.hidden_modules||['arsip']}});
+   }
+   if(req.method==='PUT'){
+    if(user.role!=='Superadmin')return json(res,403,{ok:false,message:'Hanya Superadmin.'});
+    const body=await readJson(req);
+    const valid=new Set(['repository','notulen','rakom','monitoring','agenda','fasilitasi','task-deadline','logbook','arsip']);
+    if(!Array.isArray(body.hiddenModules)||body.hiddenModules.some(x=>typeof x!=='string'||!valid.has(x)))return json(res,400,{ok:false,message:'Konfigurasi menu tidak valid.'});
+    const hidden=[...new Set([...body.hiddenModules,'arsip'])];
+    await pool.query("INSERT INTO workspace_menu_settings(id,hidden_modules,updated_by) VALUES('global',$1::jsonb,$2) ON CONFLICT(id) DO UPDATE SET hidden_modules=excluded.hidden_modules,updated_by=excluded.updated_by,updated_at=now()",[JSON.stringify(hidden),user.id]);
+    return json(res,200,{ok:true,data:{hiddenModules:hidden}});
+   }
+   return json(res,405,{ok:false,message:'Metode tidak didukung.'});
   }
   if(/^\/api\/accounts(?:\/|$)/.test(url.pathname))return admin.handle({req,res,url,user,pool,readJson,json,uid:(p)=>`${p}_${crypto.randomUUID()}`,hashPassword,validPassword});
   if(/^\/api\/fasilitasi\/[a-zA-Z0-9_-]{1,100}\/attachments(?:\/|$)/.test(url.pathname))return fasilitasiAttachment?fasilitasiAttachment({req,res,url,user,readJson,json}):json(res,503,{ok:false,message:'Storage bukti fasilitasi belum tersedia.'});
