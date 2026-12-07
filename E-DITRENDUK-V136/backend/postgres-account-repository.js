@@ -1,6 +1,6 @@
 'use strict';
 // Async PostgreSQL account persistence. Does not log passwords or hashes.
-const FIELDS = 'id,username,email,password_hash,name,role,status,unit,permissions,must_change_password,created_at,updated_at';
+const FIELDS = 'id,username,email,password_hash,name,role,status,unit,permissions,must_change_password,temporary_password_expires_at,created_at,updated_at';
 function createPostgresAccountRepository(pool) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('PostgreSQL query client diperlukan');
   return Object.freeze({
@@ -17,7 +17,7 @@ function createPostgresAccountRepository(pool) {
       return rows;
     },
     async setPasswordHash(id, hash, mustChangePassword=false) {
-      const {rowCount} = await pool.query('UPDATE accounts SET password_hash=$2,must_change_password=$3,updated_at=now() WHERE id=$1', [String(id),String(hash),Boolean(mustChangePassword)]);
+      const {rowCount} = await pool.query('UPDATE accounts SET password_hash=$2,must_change_password=$3,temporary_password_expires_at=NULL,updated_at=now() WHERE id=$1', [String(id),String(hash),Boolean(mustChangePassword)]);
       return rowCount === 1;
     },
     async setStatus(id,status) {
