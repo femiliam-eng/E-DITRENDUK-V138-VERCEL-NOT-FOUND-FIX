@@ -18,10 +18,26 @@ function createHandler({pool,storage,readJson,json,uid,rateLimit}={}){
  return async function handle({req,res,url,user}){
   if(!authorized(user))return json(res,401,{ok:false,message:'Login diperlukan.'});
   if(url.pathname==='/api/notulen-submissions'&&req.method==='GET'){
-   const {rows}=await pool.query('SELECT n.id,n.topic,n.team,n.meeting_date,n.file_name,n.stored_path,n.mime_type,n.size_bytes,n.uploaded_by,n.uploaded_at,a.name AS uploader_name FROM notulen_submissions n JOIN accounts a ON a.id=n.uploaded_by ORDER BY n.uploaded_at DESC LIMIT 200');
-   return json(res,200,{ok:true,data:rows});
+   const {rows:files}=await pool.query('SELECT n.id,n.topic,n.team,n.meeting_date,n.file_name,n.stored_path,n.mime_type,n.size_bytes,n.uploaded_by,n.uploaded_at,a.name AS uploader_name FROM notulen_submissions n JOIN accounts a ON a.id=n.uploaded_by ORDER BY n.uploaded_at DESC LIMIT 200');
+   const {rows:links}=await pool.query("SELECT n.id,n.topic,n.meeting_date,n.link_url,n.uploaded_by,n.uploaded_at,a.name AS uploader_name FROM notulen_links n JOIN accounts a ON a.id=n.uploaded_by ORDER BY n.uploaded_at DESC LIMIT 200");
+   return json(res,200,{ok:true,data:[...files.map(x=>({...x,kind:'file'})),...links.map(x=>({...x,kind:'link'}))].sort((a,b)=>new Date(b.uploaded_at)-new Date(a.uploaded_at)).slice(0,200)});
+
   }
   if(url.pathname==='/api/notulen-submissions'&&req.method==='POST'){
+   const b=await readJson(req);
+   if(b?.linkUrl!==undefined){
+    if(rateLimit&&!await rateLimit(user.id))return json(res,429,{ok:false,message:'Terlalu banyak pengumpulan.'});
+    const topic=String(b.topic||'').trim(),date=String(b.meetingDate||'').trim(),raw=String(b.linkUrl||'').trim();
+    const dt=new Date(date+'T00:00:00Z');
+    if(!topic||topic.length>160||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)||!Number.isFinite(dt.getTime())||dt.toISOString().slice(0,10)!==date||raw.length>2048)return json(res,400,{ok:false,message:'Judul, tanggal, atau tautan tidak valid.'});
+    let link;try{link=new URL(raw)}catch{return json(res,400,{ok:false,message:'Alamat tautan tidak valid.'})}
+    if(link.protocol!=='https:'||!link.hostname||link.username||link.password)return json(res,400,{ok:false,message:'Tautan wajib menggunakan HTTPS.'});
+    const id=uid('hasilnotulen');
+    await pool.query('INSERT INTO notulen_links(id,topic,meeting_date,link_url,uploaded_by) VALUES($1,$2,$3,$4,$5)',[id,topic,date,link.href,user.id]);
+    await pool.query('INSERT INTO audit_logs(id,account_id,action,resource,resource_id,detail) VALUES($1,$2,$3,$4,$5,$6::jsonb)',[uid('audit'),user.id,'CREATE','notulen-link',id,'{}']);
+    return json(res,201,{ok:true,data:{id}});
+   }
+
    if(rateLimit&&!await rateLimit(user.id))return json(res,429,{ok:false,message:'Terlalu banyak unggahan.'});
    let parsed;try{parsed=validate(await readJson(req))}catch(e){if(e.statusCode===400)return json(res,400,{ok:false,message:e.message});throw e}
    const id=uid('hasilnotulen'),key=id+'.'+parsed.ext;
