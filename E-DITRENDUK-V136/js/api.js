@@ -42,6 +42,8 @@ const API = (() => {
         removeProfilePhoto: () => request('/api/profile/photo',{method:'DELETE'}),
         changePassword: (currentPassword,newPassword) => request('/api/auth/change-password', { method:'POST', body:JSON.stringify({currentPassword,newPassword}) }),
         bootstrap: () => request('/api/bootstrap'),
+        menuSettings: () => request('/api/workspace/menu-settings'),
+        saveMenuSettings: hiddenModules => request('/api/workspace/menu-settings', { method:'PUT', body:JSON.stringify({hiddenModules}) }),
         list: resource => request(`/api/${resource}`),
         agendaAttachments: id => request(`/api/agenda/${encodeURIComponent(id)}/attachments`),
         addAgendaAttachment: (id,data) => request(`/api/agenda/${encodeURIComponent(id)}/attachments`,{method:'POST',body:JSON.stringify(data)}),
