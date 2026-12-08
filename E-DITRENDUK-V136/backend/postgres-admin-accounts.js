@@ -42,6 +42,7 @@ async function handle({req,res,url,user,pool,readJson,json,uid,hashPassword,vali
     const password='Q7m!'+crypto.randomBytes(18).toString('base64url');
     await client.query('UPDATE accounts SET password_hash=$2,must_change_password=true,updated_at=now() WHERE id=$1',[account.id,hashPassword(password)]);
     await client.query('UPDATE auth_sessions SET revoked_at=now() WHERE account_id=$1 AND revoked_at IS NULL',[account.id]);
+    await client.query("INSERT INTO audit_logs(id,account_id,action,resource,resource_id,detail) VALUES($1,$2,'RESET_PASSWORD','account',$3,$4::jsonb)",[uid('audit'),user.id,account.id,JSON.stringify({method:'bulk',validDays:7})]);
     result.push({username:account.username,name:account.name,password});
    }
    await client.query('INSERT INTO audit_logs(id,account_id,action,resource,resource_id,detail) VALUES($1,$2,$3,$4,$5,$6::jsonb)',

@@ -80,6 +80,12 @@ function createApp({pool,storage,attachmentStorage}={}){
    if(!user||user.status!=='Aktif'||!verifyPassword(b.password,user.password_hash)){
     return json(res,401,{ok:false,message:'Username atau kata sandi salah.'});
    }
+   // Password hasil reset berlaku tujuh hari. Bootstrap tanpa catatan reset lama tidak diubah.
+   if(user.must_change_password){
+    const {rows:resetsForAccount}=await pool.query("SELECT created_at FROM audit_logs WHERE action='RESET_PASSWORD' AND resource='account' AND resource_id=$1 ORDER BY created_at DESC LIMIT 1",[user.id]);
+    if(resetsForAccount.length&&Date.now()-new Date(resetsForAccount[0].created_at).getTime()>7*86400000)
+     return json(res,401,{ok:false,message:'Password sementara telah kedaluwarsa setelah 7 hari. Minta reset password baru kepada Superadmin.'});
+   }
    const token=crypto.randomBytes(32).toString('base64url');
    await sessions.create({id:`sess_${crypto.randomUUID()}`,accountId:user.id,tokenHash:hashToken(token),expiresAt:new Date(Date.now()+28800000).toISOString(),userAgent:String(req.headers['user-agent']||'').slice(0,300),ipAddress:clientIp(req).slice(0,80)});
    res.setHeader('Set-Cookie',`ed_session=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=28800${process.env.NODE_ENV==='production'?'; Secure':''}`);
@@ -266,12 +272,36 @@ function createApp({pool,storage,attachmentStorage}={}){
     }
     return json(res,405,{ok:false,message:'Metode tidak didukung.'});
    }
+  // Pengaturan menu bersama: hanya menambah audit log; tidak memodifikasi data master.
+  if(url.pathname==='/api/workspace/menu-settings'){
+   const allowedMenu=new Set(['notulen','rakom','monitoring','agenda','fasilitasi','task-deadline','logbook']);
+   if(req.method==='GET'){
+    const {rows}=await pool.query("SELECT detail FROM audit_logs WHERE action='UPDATE' AND resource='workspace-menu-config' ORDER BY created_at DESC,id DESC LIMIT 1");
+    let hidden=['arsip'];
+    if(rows.length){
+     try{const detail=typeof rows[0].detail==='string'?JSON.parse(rows[0].detail):rows[0].detail;
+      if(Array.isArray(detail?.hiddenModules))hidden=[...new Set([...detail.hiddenModules.filter(x=>allowedMenu.has(x)),'arsip'])];
+     }catch(_){}
+    }
+    return json(res,200,{ok:true,data:{hiddenModules:hidden}});
+   }
+   if(req.method==='PUT'){
+    if(user.role!=='Superadmin')return json(res,403,{ok:false,message:'Hanya Superadmin dapat mengatur menu.'});
+    const body=await readJson(req);
+    if(!Array.isArray(body?.hiddenModules)||body.hiddenModules.length>20||body.hiddenModules.some(x=>x!=='arsip'&&!allowedMenu.has(x)))
+     return json(res,400,{ok:false,message:'Daftar menu tidak valid.'});
+    const hidden=[...new Set([...body.hiddenModules,'arsip'])];
+    await pool.query("INSERT INTO audit_logs(id,account_id,action,resource,resource_id,detail) VALUES($1,$2,'UPDATE','workspace-menu-config','global',$3::jsonb)",['audit_'+crypto.randomUUID(),user.id,JSON.stringify({hiddenModules:hidden})]);
+    return json(res,200,{ok:true,data:{hiddenModules:hidden}});
+   }
+   return json(res,405,{ok:false,message:'Metode tidak didukung.'});
+  }
    if(/^\/api\/accounts(?:\/|$)/.test(url.pathname))return admin.handle({req,res,url,user,pool,readJson,json,uid:(p)=>`${p}_${crypto.randomUUID()}`,hashPassword,validPassword});
   if(/^\/api\/fasilitasi\/[a-zA-Z0-9_-]{1,100}\/attachments(?:\/|$)/.test(url.pathname))return fasilitasiAttachment?fasilitasiAttachment({req,res,url,user,readJson,json}):json(res,503,{ok:false,message:'Storage bukti fasilitasi belum tersedia.'});
   if(/^\/api\/agenda\/[a-zA-Z0-9_-]{1,100}\/attachments(?:\/|$)/.test(url.pathname))return attachment?attachment({req,res,url,user,readJson,json}):json(res,503,{ok:false,message:'Storage lampiran belum tersedia.'});
   if(/^\/api\/(agenda|task-deadline)(?:\/|$)/.test(url.pathname))return agenda.handle({req,res,url,user,repo:payload,readJson,json,audit:async(accountId,action,resource,resourceId)=>pool.query('INSERT INTO audit_logs(id,account_id,action,resource,resource_id,detail) VALUES($1,$2,$3,$4,$5,$6::jsonb)',[`audit_${crypto.randomUUID()}`,accountId,action,resource,resourceId,'{}'])});
   if(/^\/api\/(monitoring|logbook|archive|users|disposisi|manajemen-plan|petugas|schedules|fasilitasi)(?:\/|$)/.test(url.pathname)||['/api/bootstrap','/api/dashboard','/api/audit','/api/reminders'].includes(url.pathname))return unified.handle({req,res,url,user,repo:payload,pool,readJson,json});
-  if(/^\/api\/notulen-submissions(?:\/|$)/.test(url.pathname))return (!storage&&req.method==='POST')?json(res,503,{ok:false,message:'Penyimpanan unggahan notulensi belum tersedia pada Preview.'}):uploadHandler({req,res,url,user});
+  if(/^\/api\/notulen-submissions(?:\/|$)/.test(url.pathname))return uploadHandler({req,res,url,user});
   return json(res,404,{ok:false,message:'Endpoint tidak tersedia pada runtime PostgreSQL.'});
  }
  return http.createServer(async(req,res)=>{

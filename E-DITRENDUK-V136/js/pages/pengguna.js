@@ -1,13 +1,33 @@
 document.addEventListener('layout:ready', async () => {
         const modules = [
             ['beranda','Beranda'],['notulen','Notulensi'],['rakom','Manajemen Plan'],
-            ['monitoring','Monitoring'],['agenda','Agenda Kegiatan'],['fasilitasi','Jenis Fasilitasi'],
+            ['monitoring','Monitoring'],['agenda','Agenda Kegiatan'],['fasilitasi','Fasilitasi Ditrenduk'],
             ['task-deadline','Task Deadline'],['logbook','Output WFH'],['arsip','Arsip'],['pengguna','Pengguna']
         ];
         // Keep retired/hidden permission IDs untouched when editing an existing account.
         const visibleIds=new Set(modules.map(([id])=>id));
         const legacyNames={repository:'Repository (disembunyikan)'};
         let rows = [], editing = null, resetId = null, pendingResetRequestId = null;
+        // Menu global disimpan di server. Tidak pernah mengubah daftar izin tiap akun.
+        const menuChoices=[['notulen','Notulensi'],['rakom','Manajemen Plan'],['monitoring','Monitoring'],['agenda','Agenda Kegiatan'],['fasilitasi','Fasilitasi Ditrenduk'],['task-deadline','Task Deadline'],['logbook','Output WFH']];
+        async function loadMenuVisibility(){
+         const grid=document.getElementById('menuVisibilityGrid'),status=document.getElementById('menuVisibilityStatus');
+         if(!grid)return;
+         try{const r=await API.menuSettings();const hidden=new Set(r.data?.hiddenModules||['arsip']);
+          grid.innerHTML=menuChoices.map(([id,label])=>`<label class="permission-item"><input type="checkbox" value="${id}" ${hidden.has(id)?'':'checked'}><span>${label}</span></label>`).join('');
+          status.textContent='Centang menu yang ditampilkan untuk semua akun. Arsip tetap disembunyikan.';
+         }catch(e){status.textContent='Pengaturan menu tidak dapat dimuat: '+e.message;}
+        }
+        document.getElementById('saveMenuVisibility')?.addEventListener('click',async()=>{
+         const button=document.getElementById('saveMenuVisibility'),grid=document.getElementById('menuVisibilityGrid'),status=document.getElementById('menuVisibilityStatus');
+         button.disabled=true;
+         try{const hidden=menuChoices.map(x=>x[0]).filter(id=>!grid.querySelector(`input[value="${id}"]`)?.checked);
+           await API.saveMenuSettings([...hidden,'arsip']);window.ED_HIDDEN_MODULES=[...hidden,'arsip'];
+           status.textContent='Pengaturan telah tersimpan. Semua akun akan menggunakan konfigurasi ini saat membuka halaman.';
+         }catch(e){status.textContent='Gagal menyimpan: '+e.message}finally{button.disabled=false}
+        });
+        loadMenuVisibility();
+
         const body = document.getElementById('userBody');
         const search = document.getElementById('userSearch');
         const permissionGrid = document.getElementById('permissionGrid');

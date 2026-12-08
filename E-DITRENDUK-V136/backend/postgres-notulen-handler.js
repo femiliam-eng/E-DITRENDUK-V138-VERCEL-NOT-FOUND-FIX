@@ -22,13 +22,29 @@ function createHandler({pool,storage,readJson,json,uid,rateLimit}={}){
   if(url.pathname==='/api/notulen-submissions'&&req.method==='GET'){
    const {rows}=await pool.query('SELECT n.id,n.topic,n.team,n.meeting_date,n.meeting_type,n.file_name,n.stored_path,n.mime_type,n.size_bytes,n.uploaded_by,n.uploaded_at,a.name AS uploader_name FROM notulen_submissions n JOIN accounts a ON a.id=n.uploaded_by ORDER BY n.uploaded_at DESC LIMIT 200');
    const references=await pool.query('SELECT id,topic,meeting_date::text AS meeting_date,meeting_type,drive_url,source_folder FROM notulen_drive_references ORDER BY meeting_date DESC LIMIT 100');
-   return json(res,200,{ok:true,data:rows,references:references.rows});
+   const {rows:links}=await pool.query("SELECT l.id,l.detail->>'topic' AS topic,l.detail->>'meeting_date' AS meeting_date,l.detail->>'meeting_type' AS meeting_type,l.detail->>'link_url' AS link_url,l.created_at AS uploaded_at,a.name AS uploader_name FROM audit_logs l LEFT JOIN accounts a ON a.id=l.account_id WHERE l.action='CREATE' AND l.resource='notulen-link' ORDER BY l.created_at DESC LIMIT 200");
+   return json(res,200,{ok:true,data:rows,references:references.rows,links});
   }
   if(url.pathname==='/api/notulen-submissions'&&req.method==='POST'){
    if(rateLimit&&!await rateLimit(user.id))return json(res,429,{ok:false,message:'Terlalu banyak unggahan.'});
-   let parsed;try{parsed=validate(await readJson(req))}catch(e){if(e.statusCode===400)return json(res,400,{ok:false,message:e.message});throw e}
+   const requestBody=await readJson(req);
+   if(requestBody?.linkUrl!==undefined){
+    const topic=String(requestBody.topic||'').trim();
+    const date=String(requestBody.meetingDate||'').trim();
+    const meetingType=String(requestBody.meetingType||'').trim();
+    const raw=String(requestBody.linkUrl||'').trim();
+    const parsedDate=new Date(date+'T00:00:00Z');
+    if(!topic||topic.length>160||!['Full Day','Full Board','Rapat'].includes(meetingType)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(parsedDate.getTime())||parsedDate.toISOString().slice(0,10)!==date||raw.length>2048)
+     return json(res,400,{ok:false,message:'Judul, jenis, tanggal, atau tautan tidak valid.'});
+    let link;try{link=new URL(raw)}catch{return json(res,400,{ok:false,message:'Tautan tidak valid.'})}
+    if(link.protocol!=='https:'||!link.hostname||link.username||link.password)return json(res,400,{ok:false,message:'Tautan wajib menggunakan HTTPS.'});
+    const id=uid('hasilnotulen');
+    await pool.query("INSERT INTO audit_logs(id,account_id,action,resource,resource_id,detail) VALUES($1,$2,'CREATE','notulen-link',$3,$4::jsonb)",[uid('audit'),user.id,id,JSON.stringify({topic,meeting_date:date,meeting_type:meetingType,link_url:link.href})]);
+    return json(res,201,{ok:true,data:{id}});
+   }
+   let parsed;try{parsed=validate(requestBody)}catch(e){if(e.statusCode===400)return json(res,400,{ok:false,message:e.message});throw e}
    const id=uid('hasilnotulen'),key=id+'.'+parsed.ext;
-   await storage.put(key,parsed.bytes,parsed.mime);
+   try{await storage.put(key,parsed.bytes,parsed.mime)}catch{return json(res,503,{ok:false,message:'Penyimpanan unggahan file belum tersedia. Gunakan tautan HTTPS.'})}
    try{
     await pool.query('INSERT INTO notulen_submissions(id,topic,team,meeting_date,meeting_type,file_name,stored_path,mime_type,size_bytes,uploaded_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',[id,parsed.topic,'',parsed.date,parsed.meetingType,parsed.fileName,'/api/notulen-submissions/'+id+'/file',parsed.mime,parsed.bytes.length,user.id]);
    }catch(e){await storage.remove(key).catch(()=>{});throw e}
