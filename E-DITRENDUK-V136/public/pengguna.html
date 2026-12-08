@@ -86,20 +86,20 @@
  <label for="bulkResetConfirm" style="display:block;margin-top:18px;font-weight:600">Ketik <strong>RESET SEMUA PENGGUNA</strong> untuk mengonfirmasi</label>
  <input class="field" id="bulkResetConfirm" type="text" autocomplete="off" placeholder="RESET SEMUA PENGGUNA">
  <p id="bulkResetError" role="alert" style="color:#b42332;min-height:20px"></p>
- <p style="font-size:12px;color:#64748b">Setiap pegawai mendapat password acak yang berbeda. Password hanya ditampilkan sekali, sesudah berhasil direset. Simpan dan bagikan secara pribadi.</p></div>
+ <p style="font-size:12px;color:#64748b">Setiap pegawai mendapat password acak yang berbeda, berlaku 7 hari sejak reset. Password hanya ditampilkan sekali, sesudah berhasil direset. Simpan dan bagikan secara pribadi.</p></div>
  <div class="modal-foot"><button id="bulkResetCancel" class="btn btn-outline" type="button">Batal</button><button id="bulkResetExecute" class="btn btn-navy" type="button" disabled>Reset akun terpilih sekaligus</button></div>
  </div></div>
  <div class="modal-overlay" id="bulkResultModal" role="dialog" aria-modal="true" aria-labelledby="bulkResultTitle">
  <div class="modal" style="width:min(780px,96vw)"><div class="modal-head"><div><small>RAHASIA — TAMPIL SEKALI</small><h3 id="bulkResultTitle">Password sementara baru</h3></div></div>
- <div class="modal-body"><p id="bulkResultSummary"></p><p style="color:#b42332;font-weight:600;font-size:12px">Salin dan simpan hasilnya sekarang. Setelah ditutup, daftar password tidak dapat ditampilkan ulang.</p>
+ <div class="modal-body"><p id="bulkResultSummary"></p><p class="bulk-expiry-notice" style="font-size:13px;font-weight:700;color:#8a4300">Masa berlaku password sementara: 7 hari sejak diterbitkan. Pengguna wajib menggantinya saat login pertama.</p><p style="color:#b42332;font-weight:600;font-size:12px">Salin dan simpan hasilnya sekarang. Setelah ditutup, daftar password tidak dapat ditampilkan ulang.</p>
  <div class="table-wrap"><table class="table"><thead><tr><th>Nama</th><th>Username</th><th>Password sementara</th></tr></thead><tbody id="bulkResultRows"></tbody></table></div></div>
  <div class="modal-foot"><button id="bulkResultCopy" class="btn btn-outline" type="button">Salin daftar</button><button id="bulkResultDownload" class="btn btn-outline" type="button">Unduh CSV rahasia</button><button id="bulkResultClose" class="btn btn-navy" type="button">Sudah disimpan, tutup</button></div>
  </div></div>
 <script src="js/data.js"></script>
-    <script src="js/api.js?v=182"></script>
-    <script src="js/layout.js"></script>
+    <script src="js/api.js?v=20261208b"></script>
+    <script src="js/layout.js?v=20261208b"></script>
     <script src="js/app.js"></script>
-    <script src="js/pages/pengguna.js?v=191"></script>
+    <script src="js/pages/pengguna.js?v=20261208b"></script>
   <script src="js/v6.js"></script>
    <script src="js/ux.js"></script>
 <div class="modal-overlay" id="requestResetModal" role="dialog" aria-modal="true" aria-labelledby="requestResetTitle">

@@ -38,3 +38,5 @@ body[data-page] button.ed-unified-save:disabled{
  box-shadow:none!important;cursor:not-allowed!important;opacity:.85!important
 }
 body[data-page] button.ed-unified-save:not(:disabled):hover{background:#0f326e!important}
+
+/* Expanded is not the same as current: handled by revisi-07nov-v136.css. */

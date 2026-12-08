@@ -121,7 +121,7 @@ document.addEventListener('layout:ready', async () => {
             try{
                 const response=await API.bulkResetPreview();
                 expectedCount=Number(response.count)||0;
-                bulkPreview.textContent=expectedCount+' akun aktif termasuk Superadmin lain akan mendapat kata sandi sementara unik. Semua fitur tetap terkunci sampai kata sandi pribadi dibuat.';
+                bulkPreview.textContent=expectedCount+' akun aktif termasuk Superadmin lain akan mendapat kata sandi sementara unik. Password sementara berlaku 7 hari dan semua fitur terkunci sampai kata sandi pribadi dibuat.';
                 const ul=document.getElementById('bulkTargetList');ul.replaceChildren();
                 for(const item of response.accounts||[]){
                     const li=document.createElement('li');
@@ -149,7 +149,7 @@ document.addEventListener('layout:ready', async () => {
                     }
                     bulkResultRows.appendChild(tr);
                 }
-                document.getElementById('bulkResultSummary').textContent=oneTimeResults.length+' pengguna mendapat kata sandi sementara berbeda dan harus menggantinya saat login.';
+                document.getElementById('bulkResultSummary').textContent=oneTimeResults.length+' pengguna mendapat password sementara berbeda. Berlaku 7 hari sejak diterbitkan dan wajib diganti pada login pertama.';
                 closeBulk();ED.open('bulkResultModal');document.dispatchEvent(new Event('users:changed'));
             }catch(error){bulkError.textContent=error.message;bulkExecute.disabled=!(expectedCount&&bulkConfirm.value==='RESET SEMUA PENGGUNA');}
         });

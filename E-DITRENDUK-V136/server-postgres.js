@@ -58,7 +58,7 @@ function createApp({pool,storage,attachmentStorage}={}){
  if(!pool||typeof pool.query!=='function')throw Error('PostgreSQL pool wajib');
  const accounts=createPostgresAccountRepository(pool),sessions=createPostgresSessionRepository(pool),payload=createPostgresPayloadRepository(pool),resets=createPostgresPasswordResetRepository(pool);
  const attachment=attachmentStorage?createAttachmentHandler({repo:payload,storage:attachmentStorage}):null;
- const fasilitasiAttachment=attachmentStorage?createAttachmentHandler({repo:payload,storage:attachmentStorage,resource:"fasilitasi",table:"fasilitasi",permission:"agenda"}):null;
+ const fasilitasiAttachment=attachmentStorage?createAttachmentHandler({repo:payload,storage:attachmentStorage,resource:"fasilitasi",table:"fasilitasi",permission:"fasilitasi"}):null;
  const uploadLimiter=createSharedLimiter(pool,{prefix:'notulen-upload',limit:12,windowMs:15*60*1000});
  const loginIpLimiter=createSharedLimiter(pool,{prefix:'login-ip',limit:30,windowMs:15*60*1000});
  const loginIdentityLimiter=createSharedLimiter(pool,{prefix:'login-identity',limit:8,windowMs:15*60*1000});

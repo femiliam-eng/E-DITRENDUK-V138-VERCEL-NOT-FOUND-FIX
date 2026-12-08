@@ -11,7 +11,7 @@ function allowed(user,module){
  if(module!=='agenda'&&String(user.role).includes('Admin'))return true;
  let permissions=user.permissions||[];
  try{if(typeof permissions==='string')permissions=JSON.parse(permissions)}catch{return false}
- return Array.isArray(permissions)&&(permissions.includes(module)||(module==='fasilitasi'&&permissions.includes('agenda')));
+ return Array.isArray(permissions)&&(permissions.includes(module));
 }
 function unpack(record){return record?(typeof record.payload==='string'?JSON.parse(record.payload):record.payload):null}
 // V130: strict calendar-day parser; never rely on Date.parse for ambiguous legacy data.

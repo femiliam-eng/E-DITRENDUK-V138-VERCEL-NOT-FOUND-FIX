@@ -43,3 +43,21 @@ body select.ar-nasib.state-blue{background:#e0f2fe!important;color:#075985!impor
 #appSidebar .nav-notulensi-group.is-current .nav-notulensi-toggle {background:#e8efff!important;color:var(--navy)!important;font-weight:700;}
 .global-search {border-radius:999px!important; min-height:40px;height:auto;box-shadow:0 1px 5px rgba(24,42,83,.06);}
 .global-search kbd {display:none!important;}
+
+/* 8 Dec: hidden must WIN over the global display:flex!important rule. */
+body #appSidebar .sidebar .side-nav > a[data-page][hidden],
+body #appSidebar .sidebar .side-nav > a[data-page][aria-hidden="true"],
+body #appSidebar .sidebar .side-nav > .nav-notulensi-group[hidden],
+body #appSidebar .sidebar .side-nav > #workspaceProfileBtn[hidden],
+body #appSidebar .sidebar .side-nav .nav-notulensi-links[hidden],
+body #appHeader [hidden] { display:none!important; }
+/* Highlight only the current page, not every expanded dropdown. */
+body #appSidebar .sidebar .side-nav .nav-notulensi-group:not(.is-current) .nav-notulensi-toggle,
+body #appSidebar .sidebar .side-nav .nav-notulensi-group:not(.is-current) .nav-notulensi-toggle[aria-expanded="true"] {
+ background:transparent!important;color:#65738e!important;box-shadow:none!important;font-weight:500!important;
+}
+body #appSidebar .sidebar .side-nav .nav-notulensi-group.is-current .nav-notulensi-toggle {
+ background:#e7efff!important;color:#173d82!important;box-shadow:inset 4px 0 0 #173d82!important;font-weight:700!important;
+}
+body .global-search {max-width:540px;border:1px solid #e1e7f0!important;border-radius:999px!important;background:#fff!important;min-height:42px!important;box-shadow:0 2px 12px rgba(27,48,87,.045)!important;}
+body .global-search kbd {display:none!important;}

@@ -1,7 +1,7 @@
 'use strict';
 // PostgreSQL-only Superadmin account management. All mutations are transactional.
 const crypto=require('node:crypto');
-const MODULES=new Set(['beranda','repository','notulen','rakom','monitoring','jadwal','logbook','arsip','pengguna','agenda','task-deadline']);
+const MODULES=new Set(['beranda','repository','notulen','rakom','monitoring','jadwal','logbook','arsip','pengguna','agenda','fasilitasi','task-deadline']);
 const fields='id,username,email,name,role,status,unit,permissions,must_change_password,created_at,updated_at';
 const clean=x=>String(x??'').trim();
 const publicRow=r=>({...r,permissions:Array.isArray(r.permissions)?r.permissions:JSON.parse(r.permissions||'[]'),mustChangePassword:!!r.must_change_password});
