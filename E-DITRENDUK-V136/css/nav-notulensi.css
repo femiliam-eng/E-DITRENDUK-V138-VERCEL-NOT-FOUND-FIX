@@ -3,7 +3,7 @@
 #appSidebar .side-nav .nav-notulensi-group{min-width:0;margin:0}
 #appSidebar .side-nav .nav-notulensi-toggle{box-sizing:border-box;border:0;background:transparent;width:100%;display:flex;align-items:center;gap:11px;text-align:left;color:#65738e;font:inherit;font-size:14px;min-height:46px;padding:11px 15px;border-radius:8px;cursor:pointer}
 #appSidebar .side-nav .nav-notulensi-toggle:hover{background:#eff4fb;color:#173d82}
-#appSidebar .side-nav .nav-notulensi-toggle[aria-expanded="true"]{color:#173d82;font-weight:700}
+#appSidebar .side-nav .nav-notulensi-group.is-current .nav-notulensi-toggle{color:#173d82;font-weight:700}
 #appSidebar .side-nav .nav-notulensi-toggle .side-icon{width:21px;height:21px;flex:0 0 21px}
 #appSidebar .side-nav .nav-notulensi-toggle .nav-notulensi-chevron{margin-left:auto;display:inline-block;font-size:19px;line-height:1;transform:rotate(-90deg);transition:transform .18s}
 #appSidebar .side-nav .nav-notulensi-toggle[aria-expanded="true"] .nav-notulensi-chevron{transform:rotate(0deg)}
@@ -19,7 +19,7 @@
 #appSidebar .sidebar .side-nav .nav-notulensi-group{width:100%;min-width:0}
 #appSidebar .sidebar .side-nav .nav-notulensi-links{margin:0 6px 8px 31px!important;padding:3px 0 3px 15px!important}
 #appSidebar .sidebar .side-nav .nav-notulensi-links a{padding:9px 12px!important;min-height:35px!important;font-size:12px!important}
-#appSidebar .sidebar .side-nav .nav-notulensi-toggle[aria-expanded="true"]{background:#e9f0ff!important;box-shadow:inset 4px 0 0 #173d82;color:#173d82!important}
+#appSidebar .sidebar .side-nav .nav-notulensi-group.is-current .nav-notulensi-toggle{background:#e9f0ff!important;box-shadow:inset 4px 0 0 #173d82;color:#173d82!important}
 #appSidebar .sidebar .side-nav a.active{box-shadow:inset 4px 0 0 #173d82}
 #appSidebar .sidebar .side-nav :is(a,button)>span:not(.nav-notulensi-chevron){min-width:0;line-height:1.45}
 
