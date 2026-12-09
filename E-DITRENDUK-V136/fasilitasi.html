@@ -17,7 +17,7 @@
   <div class="section-title"><div><h3 id="facListTitle">Daftar Fasilitasi</h3><span>Kelola kegiatan dan bukti dukung secara terstruktur.</span></div><button class="btn btn-navy" type="button" id="addFac">+ Tambah fasilitasi</button></div>
   <div class="fasilitasi-toolbar">
    <label for="search">Cari kegiatan<input id="search" class="field" type="search" placeholder="Cari kegiatan, pelaksana, pemohon"></label>
-   <label for="jenisFilter">Filter jenis fasilitasi<select id="jenisFilter" class="field"><option value="">Semua jenis</option><option>Fasilitasi Data</option><option>Narasumber</option><option>Belum diklasifikasikan</option></select></label>
+   <label for="jenisFilter">Filter jenis fasilitasi<select id="jenisFilter" class="field"><option value="">Semua jenis</option><option>Fasilitasi Data</option><option>Narasumber</option><option>Audiensi</option><option>Belum diklasifikasikan</option></select></label>
    <label for="metodeFilter">Filter metode<select id="metodeFilter" class="field"><option value="">Semua metode</option><option>Offline</option><option>Online</option><option>Hybrid</option><option value="unassigned">Belum tercatat</option></select></label>
    <label for="tahunFilter" class="fac-year-filter">Tahun kegiatan<select id="tahunFilter" class="field"><option value="">Semua tahun</option><option value="2026">2026</option><option value="2027">2027</option></select></label>
    <button type="button" id="sort" class="fasilitasi-sort-toggle" data-order="desc" aria-label="Urutkan tanggal dari terbaru ke terlama">Tanggal terbaru ↓</button>
@@ -54,7 +54,7 @@
      <label>Nama kegiatan<input id="judul" class="field" required maxlength="200"></label>
      <label>Tanggal<input id="tanggal" class="field" type="date" required></label>
      <label>Metode<select id="metode" class="field" required><option value="">— Pilih metode —</option><option>Offline</option><option>Online</option><option>Hybrid</option></select></label>
-     <label>Jenis fasilitasi<select id="jenis" class="field" required><option>Fasilitasi Data</option><option>Narasumber</option><option>Belum diklasifikasikan</option></select></label>
+     <label>Jenis fasilitasi<select id="jenis" class="field" required><option>Fasilitasi Data</option><option>Narasumber</option><option>Audiensi</option><option>Belum diklasifikasikan</option></select></label>
      <label>Pelaksana (boleh beberapa nama)<textarea id="narasumber" class="field" rows="2" maxlength="1000" placeholder="Pisahkan nama dengan koma atau baris baru"></textarea></label>
      <label>Pemohon<select id="pemohon" class="field fac-applicant fac-applicant-unknown"><option value="">— Pilih kategori pemohon —</option><option>Komponen Internal</option><option>Kementerian/Lembaga</option><option>Pemerintah Provinsi</option><option>BKKBN Perwakilan</option><option>Pemerintah Kabupaten/Kota</option></select></label>
      <label>Link bukti dukung (Google Drive)<input id="bukti" class="field" type="url" placeholder="https://drive.google.com/…"></label>
