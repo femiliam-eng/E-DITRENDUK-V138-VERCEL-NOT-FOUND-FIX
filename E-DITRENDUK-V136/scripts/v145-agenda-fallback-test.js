@@ -37,5 +37,27 @@ const {createHandler}=require('../backend/agenda-attachments');
  assert.deepEqual(await storage.get(row.attachments[0].key),fileBytes);
  assert.equal(parts.size,0);
  assert.equal(saved.body.data.key,undefined);
+ // Upload a full 5 MiB JPEG using the same ~375 KiB binary chunks as the browser.
+ const fullBytes=Buffer.alloc(5*1024*1024,0x5a);
+ fullBytes[0]=255;fullBytes[1]=216;fullBytes[2]=255;
+ const fullEncoded=fullBytes.toString('base64');
+ const fullId=require('node:crypto').randomUUID(),chunkSize=500000;
+ const count=Math.ceil(fullEncoded.length/chunkSize);
+ assert(count>1&&count<=20);
+ for(let i=0;i<count;i++){
+  const response={status:0,body:null};
+  const json=(r,status,data)=>{r.status=status;r.body=data;return data};
+  const payload={fileName:'surat-besar.jpeg',mimeType:'image/jpeg',type:'Surat Undangan',
+    chunked:true,uploadId:fullId,chunkIndex:i,totalChunks:count,
+    fileBase64:fullEncoded.slice(i*chunkSize,(i+1)*chunkSize)};
+  await handler({req:{method:'POST'},res:response,
+    url:new URL('https://example.test/api/agenda/agd_1/attachments'),
+    user,readJson:async()=>payload,json});
+  assert.equal(response.status,i===count-1?201:202,'Chunk '+i+' must be accepted');
+ }
+ assert.equal(row.attachments.length,2,'A 5 MiB file should become one attachment');
+ assert.equal(row.attachments[1].size,5*1024*1024);
+ assert.deepEqual(await storage.get(row.attachments[1].key),fullBytes);
+ assert.equal(parts.size,0,'All successful upload chunks cleaned up');
  console.log('PASS V145 private attachment fallback, JPEG extension, chunks, auth and cleanup');
 })().catch(e=>{console.error(e);process.exitCode=1});
