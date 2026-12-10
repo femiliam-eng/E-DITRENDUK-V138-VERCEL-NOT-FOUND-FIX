@@ -57,8 +57,8 @@ jobs:
           base="https://editrendukv136-git-uji-142-avengers-aba9.vercel.app"
           for attempt in 1 2 3 4; do
             status=$(curl -sSL --connect-timeout 8 --max-time 15 -o /tmp/ed-fac.html -w '%{http_code}' "${base}/fasilitasi.html" || true)
-            css_status=$(curl -sSL --connect-timeout 8 --max-time 15 -o /tmp/ed-notif.css -w '%{http_code}' "${base}/css/fasilitasi-v132.css?v=20261210-notifikasi" || true)
-            if [ "$status" = "200" ] && [ "$css_status" = "200" ] && grep -q 'css/fasilitasi-v132.css?v=20261210-notifikasi' /tmp/ed-fac.html && grep -q 'notifList .notif-item' /tmp/ed-notif.css; then
+            css_status=$(curl -sSL --connect-timeout 8 --max-time 15 -o /tmp/ed-notif.css -w '%{http_code}' "${base}/css/fasilitasi-v132.css?v=20261210-notifikasi-v2" || true)
+            if [ "$status" = "200" ] && [ "$css_status" = "200" ] && grep -q 'css/fasilitasi-v132.css?v=20261210-notifikasi-v2' /tmp/ed-fac.html && grep -q 'background:#fff!important;color:#20324d!important' /tmp/ed-notif.css && grep -q 'overflow-y:auto!important' /tmp/ed-notif.css; then
               echo "LIVE_PREVIEW_NOTIFICATIONS=READY"
               exit 0
             fi
