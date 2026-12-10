@@ -16,6 +16,10 @@ const {createApp}=require('../server-postgres');
  try{
   for(let i=0;i<30;i++){const r=await post('user-'+i);assert.equal(r.status,401,`attempt ${i}`);}
   const denied=await post('new-user-31');assert.equal(denied.status,429,'IP rate limit must block username rotation');
+  const response=await denied.json();
+  assert.equal(response.message,'Terlalu banyak percobaan login.');
+  assert(Number.isInteger(response.retryAfterSeconds)&&response.retryAfterSeconds>=1&&response.retryAfterSeconds<=900,'retry ETA must fit the 15-minute fixed bucket');
+  assert.equal(denied.headers.get('Retry-After'),String(response.retryAfterSeconds),'Retry-After header must match JSON');
   assert.equal(accountReads,30,'blocked request must not query employee accounts');
   const failedCount=counters.size;assert(failedCount>=32,'both IP and identity counters must be maintained');
   console.log('PASS V118 HTTP: 30 unique usernames share IP budget; next attempt 429; blocked login does not query accounts');

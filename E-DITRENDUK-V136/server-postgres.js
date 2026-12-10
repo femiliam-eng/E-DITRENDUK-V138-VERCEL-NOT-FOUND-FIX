@@ -60,8 +60,9 @@ function createApp({pool,storage,attachmentStorage}={}){
  const attachment=attachmentStorage?createAttachmentHandler({repo:payload,storage:attachmentStorage}):null;
  const fasilitasiAttachment=attachmentStorage?createAttachmentHandler({repo:payload,storage:attachmentStorage,resource:"fasilitasi",table:"fasilitasi",permission:"fasilitasi"}):null;
  const uploadLimiter=createSharedLimiter(pool,{prefix:'notulen-upload',limit:12,windowMs:15*60*1000});
- const loginIpLimiter=createSharedLimiter(pool,{prefix:'login-ip',limit:30,windowMs:15*60*1000});
- const loginIdentityLimiter=createSharedLimiter(pool,{prefix:'login-identity',limit:8,windowMs:15*60*1000});
+ const loginWindowMs=15*60*1000;
+ const loginIpLimiter=createSharedLimiter(pool,{prefix:'login-ip',limit:30,windowMs:loginWindowMs});
+ const loginIdentityLimiter=createSharedLimiter(pool,{prefix:'login-identity',limit:8,windowMs:loginWindowMs});
  const photoUploadLimiter=createSharedLimiter(pool,{prefix:'photo-upload',limit:12,windowMs:15*60*1000});
  const resetLimiter=createSharedLimiter(pool,{prefix:'password-reset',limit:1,windowMs:60*1000});
  const previewReadStorage=storage||{async put(){throw Error('Storage belum tersedia.')},async get(){throw Error('Storage belum tersedia.')},async remove(){}};
@@ -75,7 +76,13 @@ function createApp({pool,storage,attachmentStorage}={}){
    // Check both counters on every attempt, so blocked attempts are also counted.
    const ipAllowed=await loginIpLimiter.allow(clientIp(req));
    const identityAllowed=await loginIdentityLimiter.allow(identity.toLowerCase()||'<empty>');
-   if(!ipAllowed||!identityAllowed)return json(res,429,{ok:false,message:'Terlalu banyak percobaan login.'});
+   if(!ipAllowed||!identityAllowed){
+    // The login limiter uses fixed time buckets. Return actual time left until reset.
+    const now=Date.now();
+    const retryAfterSeconds=Math.max(1,Math.ceil(((Math.floor(now/loginWindowMs)+1)*loginWindowMs-now)/1000));
+    res.setHeader('Retry-After',String(retryAfterSeconds));
+    return json(res,429,{ok:false,message:'Terlalu banyak percobaan login.',retryAfterSeconds});
+   }
    const user=await accounts.byUsername(identity);
    if(!user||user.status!=='Aktif'||!verifyPassword(b.password,user.password_hash)){
     return json(res,401,{ok:false,message:'Username atau kata sandi salah.'});

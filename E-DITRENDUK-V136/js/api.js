@@ -23,6 +23,11 @@ const API = (() => {
         const requestId = response.headers.get('X-Request-Id') || body.requestId || '';
         if (!response.ok) {
             const err = new Error(body.message || `HTTP ${response.status}`); err.status=response.status; err.requestId=requestId;
+            if (response.status === 429 && path === '/api/auth/login') {
+                const rawSeconds = body.retryAfterSeconds ?? response.headers.get('Retry-After');
+                const seconds = Number(rawSeconds);
+                if (Number.isFinite(seconds) && seconds > 0) err.retryAfterSeconds = Math.ceil(seconds);
+            }
             if(response.status===401 && !location.pathname.endsWith('/login.html')) setTimeout(()=>location.href='login.html?reason=session',0);
             throw err;
         }
