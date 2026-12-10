@@ -22,6 +22,7 @@ jobs:
           node --check E-DITRENDUK-V136/api/index.js
           node E-DITRENDUK-V136/scripts/v84-agenda-attachments-test.js
           node E-DITRENDUK-V136/scripts/v145-agenda-fallback-test.js
+          node E-DITRENDUK-V136/scripts/v148-hybrid-attachment-read-test.js
       - name: Test Audiensi option in form and filter
         run: |
           node --check E-DITRENDUK-V136/js/fasilitasi.js
