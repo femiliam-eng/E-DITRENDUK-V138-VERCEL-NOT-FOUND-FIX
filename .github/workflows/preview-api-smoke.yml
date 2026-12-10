@@ -27,6 +27,10 @@ jobs:
           node --check E-DITRENDUK-V136/js/fasilitasi.js
           node --check E-DITRENDUK-V136/public/js/fasilitasi.js
           node E-DITRENDUK-V136/scripts/v146-audiensi-form-filter-test.js
+      - name: Test account-scoped reminders and Fasilitasi popup
+        run: |
+          node --check E-DITRENDUK-V136/backend/postgres-unified-handler.js
+          node E-DITRENDUK-V136/scripts/v147-personal-notifications-test.js
       - name: Check live Preview Audiensi dropdowns
         shell: bash
         run: |

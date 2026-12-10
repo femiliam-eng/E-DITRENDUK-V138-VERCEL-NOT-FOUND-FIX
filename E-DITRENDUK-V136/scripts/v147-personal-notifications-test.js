@@ -44,10 +44,14 @@ async function run(user){
  const restricted=await run({...alice,id:'user-other',username:'other',name:'Other',permissions:['fasilitasi']});
  assert.equal(restricted.status,200);assert.deepEqual(restricted.body.data,[]);
  const css=fs.readFileSync(path.join(__dirname,'../css/fasilitasi-v132.css'),'utf8');
+ const publicCss=fs.readFileSync(path.join(__dirname,'../public/css/fasilitasi-v132.css'),'utf8');
+ assert.equal(publicCss,css,'public and root Fasilitasi styles must match so all accounts see the same panel');
  assert(css.includes('#notifList .notif-item')&&css.includes('overflow-y:auto'));
+ assert(css.includes('background:#fff!important;color:#20324d!important'),'notification buttons must remain readable white cards');
+ assert(css.includes('color:#485a73!important'),'notification details must remain legible');
  for(const file of ['fasilitasi.html','public/fasilitasi.html']){
   const html=fs.readFileSync(path.join(__dirname,'..',file),'utf8');
-  assert(html.includes('css/fasilitasi-v132.css?v=20261210-notifikasi'));
+  assert(html.includes('css/fasilitasi-v132.css?v=20261210-notifikasi-v2'));
  }
  console.log('PASS V147: personal notification scopes, no cross-account leaks, readable Fasilitasi popup');
 })().catch(e=>{console.error(e);process.exitCode=1});
