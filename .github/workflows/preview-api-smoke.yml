@@ -42,6 +42,10 @@ jobs:
             sleep 8
           done
           echo "::warning::LIVE_PREVIEW_AUDIENSI=NOT_YET_UPDATED (GitHub source is correct, Vercel preview may still be serving older build)."
+      - name: Test scoped notifications and Fasilitasi styling
+        run: |
+          node --check E-DITRENDUK-V136/backend/postgres-unified-handler.js
+          node E-DITRENDUK-V136/scripts/v147-personal-notifications-test.js
       - name: Check Preview API without credentials
         shell: bash
         run: |

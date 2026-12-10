@@ -42,6 +42,21 @@ function upcomingReminderDay(value,now=Date.now()){
 }
 // Never expose raw attachment bytes in listing, bootstrap or CRUD JSON responses.
 function publicRow(row,resource){if(!row||resource!=='fasilitasi')return row;const {attachments,...rest}=row;return {...rest,attachments:Array.isArray(attachments)?attachments.map(({fileBase64,...metadata})=>metadata):[]}}
+// Only explicitly addressed records can produce a personal reminder.
+// Permissions alone never imply that a record belongs to the signed-in user.
+function addressedToUser(row,user,keys){
+ if(!row||!user)return false;
+ const normalize=value=>String(value??'').trim().replace(/\s+/g,' ').toLocaleLowerCase('id-ID');
+ const identities=new Set([user.id,user.username,user.email,user.name].map(normalize).filter(Boolean));
+ const recipients=value=>{
+  if(value==null)return [];
+  if(Array.isArray(value))return value.flatMap(recipients);
+  if(typeof value==='object')return ['id','userId','accountId','username','email','name'].flatMap(k=>recipients(value[k]));
+  if(typeof value!=='string'&&typeof value!=='number')return [];
+  return String(value).split(/[;,\n|]+/).map(normalize).filter(Boolean);
+ };
+ return keys.some(key=>recipients(row[key]).some(name=>identities.has(name)));
+}
 async function handle({req,res,url,user,repo,pool,readJson,json}){
  if(!user)return json(res,401,{ok:false,message:'Sesi tidak valid.'});
  const audit=async(action,resource,id,detail={})=>{
@@ -140,17 +155,31 @@ async function handle({req,res,url,user,repo,pool,readJson,json}){
   return json(res,200,{ok:true,data});
  }
  if(url.pathname==='/api/reminders'&&req.method==='GET'){
-  if(!allowed(user,'agenda')&&!allowed(user,'task-deadline'))return json(res,403,{ok:false,message:'Akses agenda atau task deadline diperlukan.'});
+  // All active signed-in users may ask for their own reminders. An account without
+  // agenda/task permission simply gets an empty list, not someone else's data.
   const now=Date.now(),items=[];
-  for(const [table,kind] of [['agenda_kegiatan','Agenda Kegiatan'],['task_deadline','Task Deadline']]){
-   if(!allowed(user,table==='agenda_kegiatan'?'agenda':'task-deadline'))continue;
+  const reminders=[
+   {table:'agenda_kegiatan',module:'agenda',kind:'Agenda Kegiatan',
+    keys:['assignedTo','assignee','pic','penanggungJawab','accountId','recipientId','penerima','disposisi']},
+   {table:'task_deadline',module:'task-deadline',kind:'Task Deadline',
+    keys:['assignedTo','assignee','pic','penanggungJawab','accountId','recipientId']}
+  ];
+  for(const {table,module,kind,keys} of reminders){
+   if(!allowed(user,module))continue;
    for(const entry of await repo.list(table)){
     const x=unpack(entry)||{};
+    // Do not broadcast every agenda or task just because the module is accessible.
+    // Free-text dispositions only match when the recipient exactly equals an account identity.
+    if(!addressedToUser(x,user,keys))continue;
+    if(['selesai','done','final','lengkap','completed','selesai dikerjakan'].includes(String(x.status||'').trim().toLocaleLowerCase('id-ID')))continue;
     const raw=x.deadline||x.tanggal_deadline||x.dueDate||x.tanggal||x.date||x.tanggalKegiatan;
-    if(!raw)continue;
-    const day=upcomingReminderDay(raw,now);if(!day)continue;
-    if(['selesai','done','final','lengkap'].includes(String(x.status||'').toLowerCase()))continue;
-    items.push({id:x.id,jenis:kind,judul:x.judul||x.namaKegiatan||x.kegiatan||x.nama||'Tanpa judul',tanggal:day+'T00:00:00.000Z'});
+    const day=upcomingReminderDay(raw,now);
+    if(!day)continue;
+    items.push({
+     id:x.id,jenis:kind,
+     judul:x.tugas||x.judul||x.namaKegiatan||x.kegiatan||x.nama||'Tanpa judul',
+     tanggal:day+'T00:00:00.000Z'
+    });
    }
   }
   items.sort((a,b)=>a.tanggal.localeCompare(b.tanggal));
@@ -214,4 +243,4 @@ async function handle({req,res,url,user,repo,pool,readJson,json}){
  }
  return json(res,404,{ok:false,message:'Endpoint tidak ditemukan.'});
 }
-module.exports={handle,allowed,ROUTES,unpack,parseReminderDay,upcomingReminderDay};
+module.exports={handle,allowed,ROUTES,unpack,parseReminderDay,upcomingReminderDay,addressedToUser};
