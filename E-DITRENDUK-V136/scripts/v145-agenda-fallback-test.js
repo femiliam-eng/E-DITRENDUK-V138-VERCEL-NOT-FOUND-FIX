@@ -53,7 +53,7 @@ const {createHandler}=require('../backend/agenda-attachments');
   await handler({req:{method:'POST'},res:response,
     url:new URL('https://example.test/api/agenda/agd_1/attachments'),
     user,readJson:async()=>payload,json});
-  assert.equal(response.status,i===count-1?201:202,'Chunk '+i+' must be accepted');
+  assert.equal(response.status,i===count-1?201:202,'Chunk '+i+' must be accepted: '+JSON.stringify(response.body));
  }
  assert.equal(row.attachments.length,2,'A 5 MiB file should become one attachment');
  assert.equal(row.attachments[1].size,5*1024*1024);
