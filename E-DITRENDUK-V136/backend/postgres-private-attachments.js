@@ -1,7 +1,7 @@
 'use strict';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const validKey=/^att_[a-f0-9-]{36}\.(pdf|docx|jpg|png)$/i;
-const base64=/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+const base64=/^[A-Za-z0-9+/]*={0,2}$/;
 const maxBytes=5*1024*1024;
 function createPostgresPrivateAttachmentStorage(pool){
  if(!pool||typeof pool.query!=='function')throw Error('Koneksi PostgreSQL belum tersedia.');

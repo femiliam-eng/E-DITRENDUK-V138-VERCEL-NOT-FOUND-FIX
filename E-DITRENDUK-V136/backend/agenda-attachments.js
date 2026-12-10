@@ -8,7 +8,7 @@ function parseUpload(body){
  const name=String(body.fileName||'').trim(),mime=String(body.mimeType||''),type=String(body.type||'');
  if(!TYPES.includes(type)||!MIME[mime]||!name||name.length>150||/[\\/\x00-\x1f]/.test(name)||!(mime==='image/jpeg'?/\.jpe?g$/i.test(name):name.toLowerCase().endsWith('.'+MIME[mime])))throw Error('Nama, jenis surat, atau format file tidak valid.');
  const encoded=String(body.fileBase64||'');
- if(!encoded||encoded.length>7_100_000||encoded.length%4!==0||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded))throw Error('File terlalu besar atau tidak valid.');
+ if(!encoded||encoded.length>7_100_000||encoded.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(encoded))throw Error('File terlalu besar atau tidak valid.');
  const bytes=Buffer.from(encoded,'base64');
  if(bytes.toString('base64')!==encoded)throw Error('Encoding file tidak valid.');
  if(!bytes.length||bytes.length>5*1024*1024)throw Error('Maksimal ukuran lampiran 5 MB.');
