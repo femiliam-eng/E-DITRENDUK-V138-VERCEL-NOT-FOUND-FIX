@@ -22,6 +22,11 @@ jobs:
           node --check E-DITRENDUK-V136/api/index.js
           node E-DITRENDUK-V136/scripts/v84-agenda-attachments-test.js
           node E-DITRENDUK-V136/scripts/v145-agenda-fallback-test.js
+      - name: Test Audiensi option in form and filter
+        run: |
+          node --check E-DITRENDUK-V136/js/fasilitasi.js
+          node --check E-DITRENDUK-V136/public/js/fasilitasi.js
+          node E-DITRENDUK-V136/scripts/v146-audiensi-form-filter-test.js
       - name: Check Preview API without credentials
         shell: bash
         run: |

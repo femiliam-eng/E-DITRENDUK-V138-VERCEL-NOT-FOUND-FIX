@@ -1,6 +1,17 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const methods=['Offline','Online','Hybrid'];
+// Maintain the Audiensi option in both the entry form and list filter, including older cached markup.
+function ensureAudiensiOption(){
+ for(const id of ['jenis','jenisFilter']){
+  const select=$(id);
+  if(!select||[...select.options].some(option=>option.value==='Audiensi'))continue;
+  const before=[...select.options].find(option=>option.value==='Belum diklasifikasikan');
+  select.add(new Option('Audiensi','Audiensi'),before||null);
+ }
+}
+ensureAudiensiOption();
+
 const applicantOptions=['Komponen Internal','Kementerian/Lembaga','Pemerintah Provinsi','BKKBN Perwakilan','Pemerintah Kabupaten/Kota'];
 const applicantTones=['fac-applicant-internal','fac-applicant-ministry','fac-applicant-province','fac-applicant-bkkbn','fac-applicant-regency'];
 const applicantClass=value=>{const i=applicantOptions.indexOf(String(value??''));return i<0?'fac-applicant-unknown':applicantTones[i]};
