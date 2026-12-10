@@ -46,6 +46,22 @@ jobs:
         run: |
           node --check E-DITRENDUK-V136/backend/postgres-unified-handler.js
           node E-DITRENDUK-V136/scripts/v147-personal-notifications-test.js
+      - name: Check live Fasilitasi notification styling
+        shell: bash
+        run: |
+          set -uo pipefail
+          base="https://editrendukv136-git-uji-142-avengers-aba9.vercel.app"
+          for attempt in 1 2 3 4; do
+            status=$(curl -sSL --connect-timeout 8 --max-time 15 -o /tmp/ed-fac.html -w '%{http_code}' "${base}/fasilitasi.html" || true)
+            css_status=$(curl -sSL --connect-timeout 8 --max-time 15 -o /tmp/ed-notif.css -w '%{http_code}' "${base}/css/fasilitasi-v132.css?v=20261210-notifikasi" || true)
+            if [ "$status" = "200" ] && [ "$css_status" = "200" ] && grep -q 'css/fasilitasi-v132.css?v=20261210-notifikasi' /tmp/ed-fac.html && grep -q 'notifList .notif-item' /tmp/ed-notif.css; then
+              echo "LIVE_PREVIEW_NOTIFICATIONS=READY"
+              exit 0
+            fi
+            echo "Preview not updated yet, attempt $attempt, page=$status css=$css_status"
+            sleep 7
+          done
+          echo "::warning::LIVE_PREVIEW_NOTIFICATIONS=NOT_YET_UPDATED"
       - name: Check Preview API without credentials
         shell: bash
         run: |
