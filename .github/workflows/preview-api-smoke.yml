@@ -10,6 +10,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
+      - name: Check private attachment fallback
+        uses: actions/checkout@v4
+      - name: Test private attachment fallback
+        run: |
+          node --check E-DITRENDUK-V136/backend/postgres-private-attachments.js
+          node --check E-DITRENDUK-V136/backend/agenda-attachments.js
+          node --check E-DITRENDUK-V136/js/api.js
+          node --check E-DITRENDUK-V136/public/js/api.js
+          node --check E-DITRENDUK-V136/server-postgres.js
+          node --check E-DITRENDUK-V136/api/index.js
+          node E-DITRENDUK-V136/scripts/v84-agenda-attachments-test.js
+          node E-DITRENDUK-V136/scripts/v145-agenda-fallback-test.js
       - name: Check Preview API without credentials
         shell: bash
         run: |

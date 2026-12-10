@@ -4,6 +4,7 @@ const {parseUpload,createHandler}=require('../backend/agenda-attachments');
 const bytes=Buffer.from('%PDF-1.7 test');
 const body={fileName:'Undangan.pdf',mimeType:'application/pdf',type:'Surat Undangan',fileBase64:bytes.toString('base64')};
 assert.equal(parseUpload(body).extension,'pdf');
+assert.equal(parseUpload({...body,fileName:'10September.jpeg',mimeType:'image/jpeg',fileBase64:Buffer.from([255,216,255,0]).toString('base64')}).extension,'jpg');
 for(const bad of [{...body,fileName:'../secret.pdf'},{...body,type:'Other'},{...body,mimeType:'text/plain'},{...body,fileBase64:Buffer.from('invalid').toString('base64')}])
  assert.throws(()=>parseUpload(bad));
 (async()=>{

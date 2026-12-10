@@ -4,6 +4,7 @@
 const { createApp } = require('../server-postgres');
 const { createPostgresReadGateway } = require('../backend/postgres-read-gateway');
 const { createSupabaseStorage } = require('../backend/supabase-storage');
+const { createPostgresPrivateAttachmentStorage } = require('../backend/postgres-private-attachments');
 const {validateProductionEnvironment}=require('../backend/postgres-production-readiness');
 let app;
 function initialize() {
@@ -58,7 +59,7 @@ function initialize() {
     : null;
   const attachments = storageConfigured
     ? createSupabaseStorage({url:process.env.SUPABASE_URL,key:process.env.SUPABASE_SERVICE_ROLE_KEY,bucket:process.env.AGENDA_STORAGE_BUCKET||'agenda-private'})
-    : null;
+    : isPreview ? createPostgresPrivateAttachmentStorage(gateway.pool) : null;
   app = createApp({pool:gateway.pool,storage:notulen,attachmentStorage:attachments});
   return app;
 }

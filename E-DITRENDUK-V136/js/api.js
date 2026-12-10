@@ -51,7 +51,23 @@ const API = (() => {
         saveMenuSettings: hiddenModules => request('/api/workspace/menu-settings',{method:'PUT',body:JSON.stringify({hiddenModules})}),
         list: resource => request(`/api/${resource}`),
         agendaAttachments: id => request(`/api/agenda/${encodeURIComponent(id)}/attachments`),
-        addAgendaAttachment: (id,data) => request(`/api/agenda/${encodeURIComponent(id)}/attachments`,{method:'POST',body:JSON.stringify(data)}),
+        addAgendaAttachment: async (id, data) => {
+            const endpoint = '/api/agenda/' + encodeURIComponent(id) + '/attachments';
+            const encoded = String(data.fileBase64 || '');
+            if (encoded.length <= 500000) return request(endpoint, { method: 'POST', body: JSON.stringify(data) });
+            const uploadId = crypto.randomUUID();
+            const chunkLength = 500000;
+            const totalChunks = Math.ceil(encoded.length / chunkLength);
+            if (totalChunks > 20) throw new Error('Ukuran lampiran melebihi batas 5 MB.');
+            let result;
+            for (let i = 0; i < totalChunks; i++) {
+                result = await request(endpoint, { method: 'POST', body: JSON.stringify({
+                    ...data, fileBase64: encoded.slice(i * chunkLength, (i + 1) * chunkLength),
+                    chunked: true, uploadId, chunkIndex: i, totalChunks
+                }) });
+            }
+            return result;
+        },
         deleteAgendaAttachment: (id,attachmentId) => request(`/api/agenda/${encodeURIComponent(id)}/attachments/${encodeURIComponent(attachmentId)}`,{method:'DELETE'}),
         create: (resource, data) => request(`/api/${resource}`, { method: 'POST', body: JSON.stringify(data) }),
         update: (resource, id, data) => request(`/api/${resource}/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) }),

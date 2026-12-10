@@ -18,6 +18,7 @@ const unified=require('./backend/postgres-unified-handler');
 const notulen=require('./backend/postgres-notulen-handler');
 const admin=require('./backend/postgres-admin-accounts');
 const {createSupabaseStorage}=require('./backend/supabase-storage');
+const {createPostgresAttachmentChunkStore}=require('./backend/postgres-private-attachments');
 const {createLocalPrivateStorage}=require('./backend/local-private-storage');
 const {createSharedLimiter}=require('./backend/postgres-shared-limiter');
 const {checkPostgresReadiness,validateProductionEnvironment}=require('./backend/postgres-production-readiness');
@@ -57,8 +58,9 @@ function createWindowLimiter({limit,windowMs,now=Date.now}){
 function createApp({pool,storage,attachmentStorage}={}){
  if(!pool||typeof pool.query!=='function')throw Error('PostgreSQL pool wajib');
  const accounts=createPostgresAccountRepository(pool),sessions=createPostgresSessionRepository(pool),payload=createPostgresPayloadRepository(pool),resets=createPostgresPasswordResetRepository(pool);
- const attachment=attachmentStorage?createAttachmentHandler({repo:payload,storage:attachmentStorage}):null;
- const fasilitasiAttachment=attachmentStorage?createAttachmentHandler({repo:payload,storage:attachmentStorage,resource:"fasilitasi",table:"fasilitasi",permission:"fasilitasi"}):null;
+ const chunkStore=createPostgresAttachmentChunkStore(pool);
+ const attachment=attachmentStorage?createAttachmentHandler({repo:payload,storage:attachmentStorage,chunkStore}):null;
+ const fasilitasiAttachment=attachmentStorage?createAttachmentHandler({repo:payload,storage:attachmentStorage,chunkStore,resource:"fasilitasi",table:"fasilitasi",permission:"fasilitasi"}):null;
  const uploadLimiter=createSharedLimiter(pool,{prefix:'notulen-upload',limit:12,windowMs:15*60*1000});
  const loginWindowMs=15*60*1000;
  const loginIpLimiter=createSharedLimiter(pool,{prefix:'login-ip',limit:30,windowMs:loginWindowMs});
