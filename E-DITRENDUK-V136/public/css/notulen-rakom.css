@@ -1,0 +1,77 @@
+/* Notulen Rakom: compact table, one record per arahan. */
+body[data-subpage="notulen-rakom"] .nr-toolbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:18px 0 16px}
+body[data-subpage="notulen-rakom"] .nr-toolbar label{display:flex;flex-direction:column;gap:5px;flex:0 0 185px;max-width:185px;min-width:0;font-size:12px;font-weight:650}
+body[data-subpage="notulen-rakom"] .nr-toolbar label:first-child{flex-basis:255px;max-width:255px}
+body[data-subpage="notulen-rakom"] .nr-toolbar label:nth-child(3){flex-basis:145px;max-width:145px}
+body[data-subpage="notulen-rakom"] .nr-toolbar .field{box-sizing:border-box;min-width:0;max-width:100%;width:100%;height:37px;min-height:37px;border-radius:8px;font-size:12px;padding:8px 10px}
+body[data-subpage="notulen-rakom"] .nr-toolbar button{height:37px;min-height:37px;padding:8px 12px;font-size:12px;white-space:nowrap}
+body[data-subpage="notulen-rakom"] #nrCount{font-size:12px;color:#64748b;align-self:center;white-space:nowrap}
+body[data-subpage="notulen-rakom"] .nr-draft-bar{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:0 0 16px}
+body[data-subpage="notulen-rakom"] .nr-draft-bar button{min-height:37px;padding:8px 13px;font-size:12px;border-radius:8px}
+body[data-subpage="notulen-rakom"] .nr-draft-bar button:disabled{opacity:.45;cursor:default}
+body[data-subpage="notulen-rakom"] #nrDraftCount{color:#64748b;font-size:12px}
+body[data-subpage="notulen-rakom"] .nr-table{min-width:1080px;width:100%;table-layout:fixed}
+body[data-subpage="notulen-rakom"] .nr-table th{font-size:12px;padding:11px 10px!important;white-space:nowrap}
+body[data-subpage="notulen-rakom"] .nr-table td{vertical-align:top;font-size:12px;padding:11px 10px!important;line-height:1.55;overflow-wrap:anywhere;border-bottom:1px solid #edf1f7}
+body[data-subpage="notulen-rakom"] .nr-table .nr-date-start td{border-top:1px solid #dae3f2}
+body[data-subpage="notulen-rakom"] .nr-table :is(.nr-row-number,.nr-date-cell){font-weight:750;color:#173d82}
+body[data-subpage="notulen-rakom"] .nr-table .nr-direction{white-space:pre-wrap;overflow-wrap:anywhere;color:#25334e}
+body[data-subpage="notulen-rakom"] .nr-team-cell,body[data-subpage="notulen-rakom"] .nr-proof-cell{display:flex;flex-direction:column;gap:5px;min-width:0}
+body[data-subpage="notulen-rakom"] :is(.nr-team-select,.nr-status-select,.nr-proof-input){box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:35px;height:35px;padding:7px 9px;border:1px solid #d6dfed;border-radius:8px;background:#fff;color:#243550;font-size:12px;line-height:1.3}
+body[data-subpage="notulen-rakom"] .nr-team-select{font-weight:650}
+body[data-subpage="notulen-rakom"] .nr-team-select.nr-no-team{background:#f4f7fb;color:#617089}
+body[data-subpage="notulen-rakom"] .nr-raw-label{font-size:10px;color:#75839b;line-height:1.4;overflow-wrap:anywhere}
+body[data-subpage="notulen-rakom"] .nr-proof-input{font-weight:400}
+body[data-subpage="notulen-rakom"] .nr-proof-link{color:#173d82;font-size:11px;text-decoration:underline}
+body[data-subpage="notulen-rakom"] .nr-status-select{font-weight:650}
+body[data-subpage="notulen-rakom"] .nr-status-select.nr-progress{background:#fff2c6;color:#956300;border-color:#f1d77b}
+body[data-subpage="notulen-rakom"] .nr-status-select.nr-done{background:#dcf7e7;color:#176b3d;border-color:#a9ddbc}
+body[data-subpage="notulen-rakom"] .nr-status-select.nr-none{background:#f4f7fb;color:#66768e}
+body[data-subpage="notulen-rakom"] :is(.nr-team-select,.nr-status-select,.nr-proof-input):focus{outline:2px solid #b8c8e5;outline-offset:1px}
+body[data-subpage="notulen-rakom"] .nr-pagination{display:flex;gap:12px;justify-content:flex-end;align-items:center;margin-top:14px}
+body[data-subpage="notulen-rakom"] .nr-pagination button{min-height:35px;font-size:12px}
+body[data-subpage="notulen-rakom"] .nr-pagination button:disabled{opacity:.4}
+body[data-subpage="notulen-rakom"] :is(.nr-pagination span,.nr-hint){color:#65738c;font-size:12px}
+@media(max-width:760px){body[data-subpage="notulen-rakom"] .nr-toolbar label:first-child{flex:1 1 100%;max-width:100%}}
+
+/* Date-group numbering and noninteractive team labels. */
+body[data-subpage="notulen-rakom"] .nr-table .nr-row-number,body[data-subpage="notulen-rakom"] .nr-table .nr-date-cell{vertical-align:top!important;padding-top:14px!important;font-weight:750!important}
+body[data-subpage="notulen-rakom"] .nr-table tr.nr-date-start td{border-top:1px solid #dae3f2}
+body[data-subpage="notulen-rakom"] .nr-team-label{display:block;font-size:12px;font-weight:650;line-height:1.5;color:#223f72;overflow-wrap:anywhere}
+body[data-subpage="notulen-rakom"] .nr-team-label.nr-no-team{color:#64748b;font-weight:500}
+body[data-subpage="notulen-rakom"] .nr-team-cell{gap:3px}
+
+/* 1 Dec — team color chips + aligned table rows */
+body[data-subpage="notulen-rakom"] .nr-table{border-collapse:collapse!important}
+body[data-subpage="notulen-rakom"] .nr-table tr td{padding:12px 10px!important;line-height:1.6!important;border-bottom:1px solid #edf1f7!important}
+body[data-subpage="notulen-rakom"] .nr-table tr.nr-date-start td{border-top:2px solid #dfe7f4!important}
+body[data-subpage="notulen-rakom"] .nr-table td[rowspan]{border-bottom:2px solid #dfe7f4!important;vertical-align:top!important;background:#fff}
+body[data-subpage="notulen-rakom"] .nr-team-select{width:100%!important;max-width:100%!important;min-width:0!important;height:37px;min-height:37px;padding:7px 8px;font-weight:750;font-size:12px;border-radius:8px;border:1px solid #d8e0ed;cursor:pointer}
+body[data-subpage="notulen-rakom"] .nr-team-select.nr-team-green{background:#e0f7e8;color:#17663f;border-color:#a9ddbc}
+body[data-subpage="notulen-rakom"] .nr-team-select.nr-team-blue{background:#e0edff;color:#1b4b92;border-color:#acc9eb}
+body[data-subpage="notulen-rakom"] .nr-team-select.nr-team-purple{background:#f0e7ff;color:#663aa6;border-color:#cfb6f3}
+body[data-subpage="notulen-rakom"] .nr-team-select.nr-team-white{background:#fff;color:#263e5e;border-color:#b9c8db}
+body[data-subpage="notulen-rakom"] .nr-team-select.nr-team-unknown{background:#f4f7fb;color:#67758d}
+body[data-subpage="notulen-rakom"] .nr-team-select option{background:#fff;color:#253b5a}
+
+
+/* Popup Tambah Arahan mengikuti tampilan modal E-DITRENDUK. */
+body[data-subpage="notulen-rakom"] .section-title #nrAdd{margin-left:auto;white-space:nowrap;min-height:38px}
+body[data-subpage="notulen-rakom"] .nr-create-modal{width:min(700px,96vw);max-height:90vh;display:flex;flex-direction:column}
+body[data-subpage="notulen-rakom"] .nr-create-modal form{min-height:0;display:flex;flex-direction:column;flex:1}
+body[data-subpage="notulen-rakom"] .nr-create-modal .modal-head{flex-shrink:0;align-items:center}
+body[data-subpage="notulen-rakom"] .nr-create-modal .modal-body{overflow-y:auto;min-height:0;flex:1}
+body[data-subpage="notulen-rakom"] .nr-create-modal .modal-foot{flex-shrink:0;background:#fff;display:flex;align-items:center;gap:10px}
+body[data-subpage="notulen-rakom"] .nr-create-modal .modal-foot #nrAddClear{margin-right:auto;color:#a0283b;border-color:#e9c8d0}
+body[data-subpage="notulen-rakom"] .nr-create-help{font-size:12px;color:#64748b;margin:0 0 16px}
+body[data-subpage="notulen-rakom"] .nr-create-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+body[data-subpage="notulen-rakom"] .nr-create-grid label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700;color:#202c44;min-width:0}
+body[data-subpage="notulen-rakom"] .nr-create-grid .nr-create-full{grid-column:1/-1}
+body[data-subpage="notulen-rakom"] .nr-create-grid .field{box-sizing:border-box;width:100%;min-width:0;padding:10px 12px;border-radius:9px;font-size:13px;min-height:42px}
+body[data-subpage="notulen-rakom"] .nr-create-grid textarea.field{resize:vertical;line-height:1.55;min-height:128px}
+@media(max-width:650px){
+ body[data-subpage="notulen-rakom"] .nr-create-grid{grid-template-columns:1fr}
+ body[data-subpage="notulen-rakom"] .nr-create-grid .nr-create-full{grid-column:auto}
+ body[data-subpage="notulen-rakom"] .section-title{flex-wrap:wrap;gap:12px}
+ body[data-subpage="notulen-rakom"] .section-title #nrAdd{margin-left:0}
+}

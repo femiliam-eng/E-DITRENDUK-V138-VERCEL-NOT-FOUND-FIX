@@ -99,3 +99,30 @@ CREATE TABLE IF NOT EXISTS ed_profile_photos (
  content bytea NOT NULL,
  updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+
+-- V145: private, additive attachment fallback for Vercel Preview only.
+CREATE TABLE IF NOT EXISTS ed_private_attachment_blobs (
+ object_key text PRIMARY KEY,
+ mime_type text NOT NULL,
+ content bytea NOT NULL CHECK(octet_length(content) BETWEEN 1 AND 5242880),
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS ed_attachment_upload_chunks (
+ upload_id uuid NOT NULL,
+ part_index integer NOT NULL CHECK(part_index BETWEEN 0 AND 19),
+ owner_id text NOT NULL,
+ resource text NOT NULL CHECK(resource IN ('agenda','fasilitasi')),
+ resource_id text NOT NULL,
+ total_chunks integer NOT NULL CHECK(total_chunks BETWEEN 1 AND 20),
+ file_name text NOT NULL,
+ mime_type text NOT NULL,
+ file_type text NOT NULL,
+ content bytea NOT NULL CHECK(octet_length(content) BETWEEN 1 AND 390000),
+ created_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(upload_id,part_index)
+);
+CREATE INDEX IF NOT EXISTS idx_ed_attachment_upload_chunks_created ON ed_attachment_upload_chunks(created_at);
+ALTER TABLE ed_private_attachment_blobs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ed_attachment_upload_chunks ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON ed_private_attachment_blobs, ed_attachment_upload_chunks FROM PUBLIC, anon, authenticated;

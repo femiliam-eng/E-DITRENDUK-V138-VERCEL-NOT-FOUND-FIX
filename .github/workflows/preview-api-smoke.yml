@@ -1,0 +1,81 @@
+name: Preview API smoke check
+on:
+  push:
+    branches: [uji-142]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check private attachment fallback
+        uses: actions/checkout@v4
+      - name: Test private attachment fallback
+        run: |
+          node --check E-DITRENDUK-V136/backend/postgres-private-attachments.js
+          node --check E-DITRENDUK-V136/backend/agenda-attachments.js
+          node --check E-DITRENDUK-V136/js/api.js
+          node --check E-DITRENDUK-V136/public/js/api.js
+          node --check E-DITRENDUK-V136/server-postgres.js
+          node --check E-DITRENDUK-V136/api/index.js
+          node E-DITRENDUK-V136/scripts/v84-agenda-attachments-test.js
+          node E-DITRENDUK-V136/scripts/v145-agenda-fallback-test.js
+          node E-DITRENDUK-V136/scripts/v148-hybrid-attachment-read-test.js
+      - name: Test Audiensi option in form and filter
+        run: |
+          node --check E-DITRENDUK-V136/js/fasilitasi.js
+          node --check E-DITRENDUK-V136/public/js/fasilitasi.js
+          node E-DITRENDUK-V136/scripts/v146-audiensi-form-filter-test.js
+      - name: Test account-scoped reminders and Fasilitasi popup
+        run: |
+          node --check E-DITRENDUK-V136/backend/postgres-unified-handler.js
+          node E-DITRENDUK-V136/scripts/v147-personal-notifications-test.js
+      - name: Check live Preview Audiensi dropdowns
+        shell: bash
+        run: |
+          set -uo pipefail
+          url="https://editrendukv136-git-uji-142-avengers-aba9.vercel.app/fasilitasi.html"
+          for try in 1 2 3 4; do
+            code=$(curl -sSL --connect-timeout 8 --max-time 15 -o /tmp/fasilitasi-preview.html -w '%{http_code}' "$url" || true)
+            echo "Preview attempt $try HTTP $code"
+            if [ "$code" = "200" ] && grep -q 'js/fasilitasi.js?v=20261210-audiensi' /tmp/fasilitasi-preview.html && [ "$(grep -o 'value="Audiensi">Audiensi</option>' /tmp/fasilitasi-preview.html | wc -l)" -eq 2 ]; then
+              echo "LIVE_PREVIEW_AUDIENSI=READY"
+              exit 0
+            fi
+            sleep 8
+          done
+          echo "::warning::LIVE_PREVIEW_AUDIENSI=NOT_YET_UPDATED (GitHub source is correct, Vercel preview may still be serving older build)."
+      - name: Test scoped notifications and Fasilitasi styling
+        run: |
+          node --check E-DITRENDUK-V136/backend/postgres-unified-handler.js
+          node E-DITRENDUK-V136/scripts/v147-personal-notifications-test.js
+      - name: Check live Fasilitasi notification styling
+        shell: bash
+        run: |
+          set -uo pipefail
+          base="https://editrendukv136-git-uji-142-avengers-aba9.vercel.app"
+          for attempt in 1 2 3 4; do
+            status=$(curl -sSL --connect-timeout 8 --max-time 15 -o /tmp/ed-fac.html -w '%{http_code}' "${base}/fasilitasi.html" || true)
+            css_status=$(curl -sSL --connect-timeout 8 --max-time 15 -o /tmp/ed-notif.css -w '%{http_code}' "${base}/css/fasilitasi-v132.css?v=20261210-notifikasi-v2" || true)
+            if [ "$status" = "200" ] && [ "$css_status" = "200" ] && grep -q 'css/fasilitasi-v132.css?v=20261210-notifikasi-v2' /tmp/ed-fac.html && grep -q 'background:#fff!important;color:#20324d!important' /tmp/ed-notif.css && grep -q 'overflow-y:auto!important' /tmp/ed-notif.css; then
+              echo "LIVE_PREVIEW_NOTIFICATIONS=READY"
+              exit 0
+            fi
+            echo "Preview not updated yet, attempt $attempt, page=$status css=$css_status"
+            sleep 7
+          done
+          echo "::warning::LIVE_PREVIEW_NOTIFICATIONS=NOT_YET_UPDATED"
+      - name: Check Preview API without credentials
+        shell: bash
+        run: |
+          set -uo pipefail
+          base="https://editrendukv136-git-uji-142-avengers-aba9.vercel.app"
+          for path in /api/health /api/ready /api/auth/me; do
+            echo "::group::GET ${path}"
+            curl -sSL --connect-timeout 8 --max-time 15 -o /tmp/ed-result -w "HTTP_STATUS=%{http_code} CONTENT_TYPE=%{content_type}\n" "${base}${path}" || echo "Network request failed"
+            head -c 400 /tmp/ed-result 2>/dev/null || true
+            echo
+            echo "::endgroup::"
+          done

@@ -24,6 +24,7 @@ function createPostgresPasswordResetRepository(pool){
     await client.query('UPDATE accounts SET password_hash=$2,must_change_password=true,updated_at=now() WHERE id=$1',[rows[0].account_id,passwordHash]);
     await client.query('UPDATE auth_sessions SET revoked_at=now() WHERE account_id=$1 AND revoked_at IS NULL',[rows[0].account_id]);
     await client.query("UPDATE password_reset_requests SET status='Selesai',resolved_at=now(),resolved_by=$2 WHERE id=$1",[id,adminId]);
+    await client.query("INSERT INTO audit_logs(id,account_id,action,resource,resource_id,detail) VALUES($1,$2,'RESET_PASSWORD','account',$3,$4::jsonb)",['audit_'+require('node:crypto').randomUUID(),adminId,rows[0].account_id,JSON.stringify({method:'request',validDays:7})]);
     await client.query('COMMIT');return true;
    }catch(e){await client.query('ROLLBACK');throw e}finally{client.release()}
   }

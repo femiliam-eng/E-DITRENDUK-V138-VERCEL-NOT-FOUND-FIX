@@ -6,9 +6,9 @@ const TYPES=['Surat Undangan','Surat Tugas','Surat Dinas','Dokumen Pendukung','B
 function parseUpload(body){
  if(!body||typeof body!=='object'||Array.isArray(body))throw Error('Data lampiran tidak valid.');
  const name=String(body.fileName||'').trim(),mime=String(body.mimeType||''),type=String(body.type||'');
- if(!TYPES.includes(type)||!MIME[mime]||!name||name.length>150||/[\\/\x00-\x1f]/.test(name)||!name.toLowerCase().endsWith('.'+MIME[mime]))throw Error('Nama, jenis surat, atau format file tidak valid.');
+ if(!TYPES.includes(type)||!MIME[mime]||!name||name.length>150||/[\\/\x00-\x1f]/.test(name)||!(mime==='image/jpeg'?/\.jpe?g$/i.test(name):name.toLowerCase().endsWith('.'+MIME[mime])))throw Error('Nama, jenis surat, atau format file tidak valid.');
  const encoded=String(body.fileBase64||'');
- if(!encoded||encoded.length>7_100_000||encoded.length%4!==0||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded))throw Error('File terlalu besar atau tidak valid.');
+ if(!encoded||encoded.length>7_100_000||encoded.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(encoded))throw Error('File terlalu besar atau tidak valid.');
  const bytes=Buffer.from(encoded,'base64');
  if(bytes.toString('base64')!==encoded)throw Error('Encoding file tidak valid.');
  if(!bytes.length||bytes.length>5*1024*1024)throw Error('Maksimal ukuran lampiran 5 MB.');
@@ -29,7 +29,7 @@ function createKeyedQueue(){
   try{return await work()}finally{release();if(pending.get(key)===tail)pending.delete(key)}
  }
 }
-function createHandler({repo,storage,resource="agenda",table="agenda_kegiatan",permission="agenda"}){
+function createHandler({repo,storage,chunkStore,resource="agenda",table="agenda_kegiatan",permission="agenda"}){
  const serial=createKeyedQueue();
  if(!repo||!storage)throw Error('Repository dan storage lampiran wajib.');
  return async function({req,res,url,user,readJson,json}){
@@ -54,7 +54,21 @@ function createHandler({repo,storage,resource="agenda",table="agenda_kegiatan",p
   }
   if(req.method==='POST'&&!id){
    if(items.length>=5)return json(res,400,{ok:false,message:'Maksimal 5 lampiran per agenda.'});
-   let file;try{file=parseUpload(await readJson(req))}catch(e){return json(res,400,{ok:false,message:e.message})}
+   let file,completedChunk=null;
+   try{
+    const body=await readJson(req);
+    if(body&&body.chunked===true){
+      if(!chunkStore)throw Error('Pengunggahan bertahap belum tersedia.');
+      const part=await chunkStore.add({
+        uploadId:body.uploadId,chunkIndex:body.chunkIndex,totalChunks:body.totalChunks,
+        fileBase64:body.fileBase64,fileName:body.fileName,mimeType:body.mimeType,
+        type:body.type,ownerId:user.id,resource,recordId:row.id
+      });
+      if(!part.complete)return json(res,202,{ok:true,partUploaded:part.received,totalParts:part.total});
+      completedChunk={uploadId:body.uploadId,ownerId:user.id,resource,recordId:row.id};
+      file=parseUpload({...body,fileBase64:part.bytes.toString('base64')});
+    }else file=parseUpload(body);
+   }catch(e){return json(res,400,{ok:false,message:e.message})}
    const attachmentId='att_'+crypto.randomUUID(),key=attachmentId+'.'+file.extension;
    await storage.put(key,file.bytes,file.mime);
    const entry={id:attachmentId,key,fileName:file.name,mimeType:file.mime,extension:file.extension,type:file.type,size:file.bytes.length,uploadedAt:new Date().toISOString()};
@@ -63,6 +77,7 @@ function createHandler({repo,storage,resource="agenda",table="agenda_kegiatan",p
     const saved=repo.updateIfUnchanged?await repo.updateIfUnchanged(table,row.id,row,next):await repo.update(table,row.id,next);
     if(repo.updateIfUnchanged&&!saved){await storage.remove(key).catch(e=>console.error('[agenda-attachments] upload rollback failed',String(e.message||e)));return json(res,409,{ok:false,message:'Agenda baru saja diperbarui. Muat ulang dan coba lagi.'});}
    }catch(e){await storage.remove(key).catch(err=>console.error('[agenda-attachments] upload rollback failed',String(err.message||err)));throw e}
+   if(completedChunk)await chunkStore.clear(completedChunk).catch(e=>console.error('[attachments] chunk cleanup failed',String(e.message||e)));
    const {key:privateKey,...publicEntry}=entry;return json(res,201,{ok:true,data:publicEntry});
   }
   if(req.method==='DELETE'&&id&&!url.pathname.endsWith('/file')){

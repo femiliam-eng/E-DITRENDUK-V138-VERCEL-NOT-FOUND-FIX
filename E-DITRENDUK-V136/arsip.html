@@ -9,7 +9,9 @@
   <link href="https://fonts.googleapis.com" rel="preconnect"/>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
   <link href="css/style.css" rel="stylesheet"/>
- </head>
+  <link href="css/v142-review.css" rel="stylesheet"/>
+ <link rel="stylesheet" href="css/rev14.css?v=146"/><link rel="stylesheet" href="css/rev17-modules.css?v=170"/><link rel="stylesheet" href="css/rev21-filters.css?v=173"/><link rel="stylesheet" href="css/rev1dec-ui.css?v=201"/>
+</head>
  <body data-page="arsip">
   <div id="appHeader">
   </div>
@@ -33,7 +35,7 @@
     <div class="section-title">
      <div>
       <h3>
-       Daftar Isi Berkas 2026
+       Daftar Isi Berkas
       </h3>
       <span>
        Arsip aktif dan inaktif Direktorat Perencanaan Pengendalian Penduduk.
@@ -109,66 +111,21 @@
       </button>
      </div>
      <div class="modal-body">
-      <div class="form-grid">
-       <div class="form-group">
-        <label>
-         Nomor berkas
-        </label>
-        <input class="field"/>
-       </div>
-       <div class="form-group">
-        <label>
-         Kode klasifikasi
-        </label>
-        <input class="field"/>
-       </div>
-       <div class="form-group">
-        <label>
-         Nomor item
-        </label>
-        <input class="field"/>
-       </div>
-       <div class="form-group full">
-        <label>
-         Uraian arsip
-        </label>
-        <textarea class="field"></textarea>
-       </div>
-       <div class="form-group">
-        <label>
-         Keamanan
-        </label>
-        <input class="field" value="Biasa"/>
-       </div>
-       <div class="form-group">
-        <label>
-         Hak akses
-        </label>
-        <input class="field" value="Internal"/>
-       </div>
-       <div class="form-group">
-        <label>
-         Retensi
-        </label>
-        <input class="field" placeholder="Contoh: 1+4 tahun"/>
-       </div>
-       <div class="form-group">
-        <label>
-         Nasib akhir
-        </label>
-        <select class="field">
-         <option>
-          Dinilai kembali
-         </option>
-         <option>
-          Musnah
-         </option>
-         <option>
-          Permanen
-         </option>
-        </select>
-       </div>
-      </div>
+      <div class="form-grid archive-add-grid">
+ <div class="form-group"><label for="arcNomor">No. berkas</label><input id="arcNomor" class="field" required></div>
+ <div class="form-group"><label for="arcKode">Kode klasifikasi</label><input id="arcKode" class="field"></div>
+ <div class="form-group"><label for="arcItem">Item</label><input id="arcItem" class="field"></div>
+ <div class="form-group full"><label for="arcUraian">Uraian Informasi Arsip</label><textarea id="arcUraian" class="field" rows="3" required></textarea></div>
+ <div class="form-group"><label for="arcTanggal">Tanggal</label><input id="arcTanggal" class="field" type="date" required></div>
+ <div class="form-group"><label for="arcJumlah">Jumlah</label><input id="arcJumlah" class="field"></div>
+ <div class="form-group"><label for="arcKet">Keterangan / Kelengkapan</label><select id="arcKet" class="field"><option value="">Belum tercatat</option><option>Lengkap</option><option>Belum lengkap</option></select></div>
+ <div class="form-group"><label for="arcKeamanan">Klasifikasi Keamanan</label><input id="arcKeamanan" class="field" placeholder="Biasa"></div>
+ <div class="form-group"><label for="arcAkses">Hak Akses</label><input id="arcAkses" class="field" placeholder="Internal"></div>
+ <div class="form-group"><label for="arcAktif">Jangka Waktu Penyimpanan Aktif</label><input id="arcAktif" class="field" placeholder="Contoh: 1 tahun"></div>
+ <div class="form-group"><label for="arcInaktif">Jangka Waktu Penyimpanan Inaktif</label><input id="arcInaktif" class="field" placeholder="Contoh: 4 tahun"></div>
+ <div class="form-group"><label for="arcMedia">Media Arsip</label><select id="arcMedia" class="field"><option value="">— Pilih media —</option><option>Digital</option><option>Fisik</option><option>Digital & Fisik</option></select></div>
+ <div class="form-group"><label for="arcNasib">Nasib Akhir</label><select id="arcNasib" class="field"><option value="">— Belum ditentukan —</option><option>Dinilai kembali</option><option>Musnah</option><option>Permanen</option></select></div>
+ </div>
      </div>
      <div class="modal-foot">
       <button class="btn btn-outline" data-close="">
@@ -183,13 +140,14 @@
   </main>
   <script src="js/data.js">
   </script>
-  <script src="js/api.js"></script>
-  <script src="js/layout.js">
+  <script src="js/api.js?v=20261208b"></script>
+  <script src="js/layout.js?v=20261208c">
   </script>
-  <script src="js/app.js">
+  <script src="js/app.js?v=173">
   </script>
-  <script src="js/pages/arsip.js"></script>
+  <script src="js/rev1dec-ui.js?v=201"></script><script src="js/pages/arsip.js"></script>
    <script src="js/v6.js"></script>
    <script src="js/ux.js"></script>
+<script src="js/v140-sort.js"></script>
 </body>
 </html>

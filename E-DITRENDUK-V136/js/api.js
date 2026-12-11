@@ -23,6 +23,11 @@ const API = (() => {
         const requestId = response.headers.get('X-Request-Id') || body.requestId || '';
         if (!response.ok) {
             const err = new Error(body.message || `HTTP ${response.status}`); err.status=response.status; err.requestId=requestId;
+            if (response.status === 429 && path === '/api/auth/login') {
+                const rawSeconds = body.retryAfterSeconds ?? response.headers.get('Retry-After');
+                const seconds = Number(rawSeconds);
+                if (Number.isFinite(seconds) && seconds > 0) err.retryAfterSeconds = Math.ceil(seconds);
+            }
             if(response.status===401 && !location.pathname.endsWith('/login.html')) setTimeout(()=>location.href='login.html?reason=session',0);
             throw err;
         }
@@ -42,9 +47,27 @@ const API = (() => {
         removeProfilePhoto: () => request('/api/profile/photo',{method:'DELETE'}),
         changePassword: (currentPassword,newPassword) => request('/api/auth/change-password', { method:'POST', body:JSON.stringify({currentPassword,newPassword}) }),
         bootstrap: () => request('/api/bootstrap'),
+        menuSettings: () => request('/api/workspace/menu-settings'),
+        saveMenuSettings: hiddenModules => request('/api/workspace/menu-settings',{method:'PUT',body:JSON.stringify({hiddenModules})}),
         list: resource => request(`/api/${resource}`),
         agendaAttachments: id => request(`/api/agenda/${encodeURIComponent(id)}/attachments`),
-        addAgendaAttachment: (id,data) => request(`/api/agenda/${encodeURIComponent(id)}/attachments`,{method:'POST',body:JSON.stringify(data)}),
+        addAgendaAttachment: async (id, data) => {
+            const endpoint = '/api/agenda/' + encodeURIComponent(id) + '/attachments';
+            const encoded = String(data.fileBase64 || '');
+            if (encoded.length <= 500000) return request(endpoint, { method: 'POST', body: JSON.stringify(data) });
+            const uploadId = crypto.randomUUID();
+            const chunkLength = 500000;
+            const totalChunks = Math.ceil(encoded.length / chunkLength);
+            if (totalChunks > 20) throw new Error('Ukuran lampiran melebihi batas 5 MB.');
+            let result;
+            for (let i = 0; i < totalChunks; i++) {
+                result = await request(endpoint, { method: 'POST', body: JSON.stringify({
+                    ...data, fileBase64: encoded.slice(i * chunkLength, (i + 1) * chunkLength),
+                    chunked: true, uploadId, chunkIndex: i, totalChunks
+                }) });
+            }
+            return result;
+        },
         deleteAgendaAttachment: (id,attachmentId) => request(`/api/agenda/${encodeURIComponent(id)}/attachments/${encodeURIComponent(attachmentId)}`,{method:'DELETE'}),
         create: (resource, data) => request(`/api/${resource}`, { method: 'POST', body: JSON.stringify(data) }),
         update: (resource, id, data) => request(`/api/${resource}/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) }),
@@ -55,6 +78,8 @@ const API = (() => {
         submitNotulen: data => request('/api/notulen-submissions',{method:'POST',body:JSON.stringify(data)}),
         getNotulen: id => request(`/api/notulen/${encodeURIComponent(id)}`),
         accounts: () => request('/api/accounts'),
+        bulkResetPreview: () => request('/api/accounts/bulk-reset-preview'),
+        bulkResetEmployeePasswords: data => request('/api/accounts/bulk-reset-passwords',{method:'POST',body:JSON.stringify(data)}),
         createAccount: data => request('/api/accounts', { method:'POST', body:JSON.stringify(data) }),
         updateAccount: (id,data) => request(`/api/accounts/${encodeURIComponent(id)}`, { method:'PATCH', body:JSON.stringify(data) }),
         resetPassword: (id,password) => request(`/api/accounts/${encodeURIComponent(id)}/reset-password`, { method:'POST', body:JSON.stringify({password}) }),
