@@ -17,7 +17,7 @@ const applicantTones=['fac-applicant-internal','fac-applicant-ministry','fac-app
 const applicantClass=value=>{const i=applicantOptions.indexOf(String(value??''));return i<0?'fac-applicant-unknown':applicantTones[i]};
 function updateApplicantTone(el){el.className=(el.id==='pemohon'?'field ':'')+'fac-applicant '+applicantClass(el.value)}
 
-const fields=['judul','tanggal','metode','jenis','narasumber','pemohon','bukti','catatan'];
+const fields=['judul','tanggal','nomorSurat','metode','jenis','narasumber','pemohon','bukti','catatan'];
 const months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 let rows=[],drafts=new Map(),busy=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
@@ -69,10 +69,10 @@ function render(){
  const query=$('search').value.trim().toLocaleLowerCase('id-ID'),kind=$('jenisFilter').value,met=$('metodeFilter').value,year=$('tahunFilter').value,asc=$('sort').dataset.order==='asc';
  const data=rows.filter(x=>{
   const m=methodValue(x);
-  const parsed=dateParts(x.tanggal);return(!year||(parsed&&String(parsed.y)===year))&&(!kind||x.jenis===kind)&&(!met||(met==='unassigned'?!methods.includes(m):m===met))&&(!query||[x.judul,x.tanggal,x.metode,x.jenis,x.narasumber,draftValue(x,'pemohon'),x.catatan,draftValue(x,'bukti')].some(v=>String(v??'').toLocaleLowerCase('id-ID').includes(query)));
+  const parsed=dateParts(x.tanggal);return(!year||(parsed&&String(parsed.y)===year))&&(!kind||x.jenis===kind)&&(!met||(met==='unassigned'?!methods.includes(m):m===met))&&(!query||[x.judul,x.tanggal,x.nomorSurat,x.metode,x.jenis,x.narasumber,draftValue(x,'pemohon'),x.catatan,draftValue(x,'bukti')].some(v=>String(v??'').toLocaleLowerCase('id-ID').includes(query)));
  }).slice().sort((a,b)=>(asc?1:-1)*(dateValue(a.tanggal)-dateValue(b.tanggal)));
  $('summary').textContent=data.length+' dari '+rows.length+' kegiatan';
- $('rows').innerHTML=data.map((x,i)=>'<tr><td class="fac-number-cell">'+(i+1)+'</td><td>'+esc(dateDisplay(x.tanggal))+'</td><td class="fac-title-cell" title="'+esc(x.judul)+'">'+esc(x.judul||'—')+'</td><td>'+esc(x.jenis||'—')+'</td><td>'+methodSelect(x)+'</td><td class="fac-person-cell">'+esc(x.narasumber||'—')+'</td><td class="fac-applicant-cell">'+applicantSelect(x)+'</td><td class="fac-proof-cell">'+evidence(x)+'</td><td class="fac-actions-cell"><button type="button" class="btn btn-outline fac-edit" data-edit-id="'+esc(x.id)+'">Edit</button></td></tr>').join('')||'<tr><td colspan="9" class="fac-empty-row">Tidak ada kegiatan yang sesuai filter.</td></tr>';
+ $('rows').innerHTML=data.map((x,i)=>'<tr><td class="fac-number-cell">'+(i+1)+'</td><td>'+esc(dateDisplay(x.tanggal))+'</td><td class="fac-title-cell" title="'+esc(x.judul)+'">'+esc(x.judul||'—')+(x.nomorSurat?'<div><small>Nomor Surat: '+esc(x.nomorSurat)+'</small></div>':'')+'</td><td>'+esc(x.jenis||'—')+'</td><td>'+methodSelect(x)+'</td><td class="fac-person-cell">'+esc(x.narasumber||'—')+'</td><td class="fac-applicant-cell">'+applicantSelect(x)+'</td><td class="fac-proof-cell">'+evidence(x)+'</td><td class="fac-actions-cell"><button type="button" class="btn btn-outline fac-edit" data-edit-id="'+esc(x.id)+'">Edit</button></td></tr>').join('')||'<tr><td colspan="9" class="fac-empty-row">Tidak ada kegiatan yang sesuai filter.</td></tr>';
  $('rows').querySelectorAll('[data-method-id]').forEach(select=>select.onchange=()=>{
   const x=rowById(select.dataset.methodId);if(!x)return;
   const val=select.value;
